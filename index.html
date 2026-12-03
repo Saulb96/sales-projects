@@ -247,6 +247,7 @@ label.fld>span.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-w
 .btbl th{white-space:normal;line-height:1.3;vertical-align:bottom}
 .btbl .pn{min-width:120px}
 .btbl .by{white-space:normal}
+.btbl .add{cursor:pointer;color:var(--muted)}
 .btbl .sty{min-width:0;white-space:nowrap}
 .btbl .dt{width:128px}
 .btbl .nt{max-width:200px}
@@ -1543,7 +1544,7 @@ function renderDatalists(){
     .map(x => '<option value="' + esc(x) + '">').join("");
   $("#dls").innerHTML = '<datalist id="dlCompany">' + opts(S.projects.map(p => p.company)) + '</datalist><datalist id="dlBuyer">' + opts(S.projects.map(p => p.buyer)) + "</datalist>" +
     '<datalist id="dlCategory">' + opts(S.projects.map(p => p.category).concat(S.tracker.map(r => r.category))) + "</datalist>" +
-    '<datalist id="dlBenchBrand">' + opts(S.bench.map(b => b.brand)) + "</datalist>";
+    '<datalist id="dlBenchBrand">' + opts(S.bench.map(b => b.brand)) + '</datalist><datalist id="dlSheet">' + opts(S.tracker.map(r => r.sheet).concat(S.bench.map(b => b.sheet))) + "</datalist>";
 }
 function bannersHtml(){
   let h = "";
@@ -1846,8 +1847,9 @@ function browHtml(b){
     '<td class="pn sty"' + open + ">" + esc(s.style || "—") + "</td>" +
     '<td class="nt"' + open + ' title="' + esc(s.desc) + '">' + esc(s.desc || "—") + "</td>" +
     '<td class="by">' + esc(s.brand || "—") + "</td>" +
-    '<td class="by">' + (s.sheet ? '<a href="' + esc(CFG.directoryUrl + "?sheet=" + encodeURIComponent(s.sheet)) +
-      '" target="_blank" rel="noopener" title="Open the quote sheet in Quote Directory">' + esc(s.sheet) + " ↗</a>" : "—") + "</td>" +
+    (s.sheet ? '<td class="by"><a href="' + esc(CFG.directoryUrl + "?sheet=" + encodeURIComponent(s.sheet)) +
+      '" target="_blank" rel="noopener" title="Open the quote sheet in Quote Directory">' + esc(s.sheet) + " ↗</a></td>"
+      : '<td class="by add"' + open + ' title="No quote sheet yet — click to add its name">—</td>') +
   "</tr>";
 }
 function renderBench(){
@@ -1932,17 +1934,20 @@ function renderBStyle(){
   const box = $("#bStyle"), ro = !S.can.edit, dis = ro ? " disabled" : "", s = BD.style;
   if (s && !BD.manual){
     const t = S.trackerById.get(String(s.trackerId)), v = t ? { style:t.style, desc:t.desc, brand:t.brand, sheet:t.sheet, img:t.img } : s;
+    const own = !(t && t.sheet);                               // the tracker has no quote sheet for it: the benchmark keeps its own
     box.innerHTML = '<div class="b-st">' + phHtml(v.img, "zoom", [v.style, v.desc].filter(Boolean).join(" — ")) +
       '<div class="st-b"><div class="st-s">' + esc(v.style || "—") + '</div><div class="st-d" title="' + esc(v.desc) + '">' + esc(v.desc || "—") + "</div>" +
-      '<div class="st-m">' + (v.brand ? "<span>" + esc(v.brand) + "</span>" : "") + (v.sheet ? "<span>" + esc(v.sheet) + "</span>" : "") +
+      '<div class="st-m">' + (v.brand ? "<span>" + esc(v.brand) + "</span>" : "") + (own ? "" : "<span>" + esc(v.sheet) + "</span>") +
       (!t && S.trackerState === "ready" ? '<span class="gone">No longer in the Quote Tracker</span>' : "") + "</div></div></div>" +
+      (own ? '<label class="fld"><span>Quote sheet name</span><input id="bSheet" list="dlSheet" autocomplete="off" placeholder="' +
+        (ro ? "" : "None in the Quote Tracker yet — type it to link it") + '" value="' + esc(s.sheet || "") + '"' + dis + "></label>" : "") +
       (ro ? "" : '<div><button class="btn xs" id="bStChange">Change style</button></div>');
   } else if (BD.manual){
     const v = s || {};
     box.innerHTML = '<div class="row2"><label class="fld"><span>Style #</span><input id="bmStyle" autocomplete="off" value="' + esc(v.style || "") + '"' + dis + "></label>" +
       '<label class="fld"><span>Brand</span><input id="bmBrand" autocomplete="off" value="' + esc(v.brand || "") + '"' + dis + "></label></div>" +
       '<label class="fld"><span>Description</span><input id="bmDesc" autocomplete="off" value="' + esc(v.desc || "") + '"' + dis + "></label>" +
-      '<label class="fld"><span>Quote sheet name</span><input id="bmSheet" autocomplete="off" value="' + esc(v.sheet || "") + '"' + dis + "></label>" +
+      '<label class="fld"><span>Quote sheet name</span><input id="bmSheet" list="dlSheet" autocomplete="off" value="' + esc(v.sheet || "") + '"' + dis + "></label>" +
       (ro ? "" : '<a href="#" class="hint" id="bStPick">Pick it from the Quote Tracker instead</a>');
   } else if (ro) box.innerHTML = '<div class="hint">No style picked.</div>';
   else {
@@ -1976,7 +1981,8 @@ async function doBenchSave(){
     st = v.style || v.desc || v.brand || v.sheet ? Object.assign({ trackerId:"", img:keyOf(v.style) }, v) : null;
   }
   const t = st && st.trackerId ? S.trackerById.get(String(st.trackerId)) : null;      // save the tracker's current wording
-  if (t) st = { trackerId:t.id, style:t.style, desc:t.desc, brand:t.brand, sheet:t.sheet, img:t.img };
+  if (st && !BD.manual && $("#bSheet")) st.sheet = norm($("#bSheet").value);
+  if (t) st = { trackerId:t.id, style:t.style, desc:t.desc, brand:t.brand, sheet:t.sheet || st.sheet || "", img:t.img };
   const same = S.bench.find(x => x !== b && x.brand && lc(x.brand) === lc(brand));
   const d = { item:item, brand:same ? same.brand : brand, status:$("#bStatus").value === "Closed" ? "Closed" : "Open",
     bought:$("#bBought").value, arrived:$("#bArrived").value, factory:$("#bFactory").value, sent:$("#bSent").checked, notes:$("#bNotes").value.trim(),
@@ -2119,7 +2125,7 @@ function sheetToDrafts(wbk){
       d:{ item:item, brand:txt("brand"), status:/closed/i.test(st) && !/open/i.test(st) ? "Closed" : "Open", bought:day("bought"), arrived:day("arrived"),
         factory:S.factories.find(f => lc(f) === lc(fac)) || (/^drop ?down$/i.test(fac) ? "" : fac), sent:/^(yes|y|sent|true|x)$/i.test(txt("sent")),
         notes:txt("notes"), orderedBy:"", sentDate:"", trackerId:t ? t.id : "", style:t ? t.style : style, desc:t ? t.desc : txt("desc"),
-        styleBrand:t ? t.brand : txt("styleBrand"), sheet:t ? t.sheet : txt("sheet"), styleImg:t ? t.img : keyOf(style) } });
+        styleBrand:t ? t.brand : txt("styleBrand"), sheet:(t && t.sheet) || txt("sheet"), styleImg:t ? t.img : keyOf(style) } });
   });
   return drafts;
 }
@@ -2857,7 +2863,10 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (row){ const r = S.trackerById.get(row.dataset.tid); if (r){ BD.style = { trackerId:r.id, style:r.style, desc:r.desc, brand:r.brand, sheet:r.sheet, img:r.img }; BD.manual = false; renderBStyle(); } }
     else if (t.closest("#bPic") && !BD.pic && !BD.picUrl && S.can.edit) $("#bFile").click();
   });
-  bd.addEventListener("input", e => { if (e.target.id === "bQ"){ clearTimeout(bqt); bqt = setTimeout(() => { if ($("#bQ")){ BD.q = $("#bQ").value; renderBRes(); } }, 150); } });
+  bd.addEventListener("input", e => {
+    if (e.target.id === "bQ"){ clearTimeout(bqt); bqt = setTimeout(() => { if ($("#bQ")){ BD.q = $("#bQ").value; renderBRes(); } }, 150); }
+    if (e.target.id === "bSheet" && BD.style) BD.style.sheet = e.target.value;       // kept if the style card redraws
+  });
   bd.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.id !== "bQ" && e.target.type !== "checkbox"){ e.preventDefault(); doBenchSave(); } });
   bd.addEventListener("paste", e => {
     const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type));
