@@ -276,6 +276,14 @@ dialog.bench{max-width:920px}
 .b-r .ph{width:44px;height:44px;border-radius:8px}
 .b-r .d{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.imp-list{max-height:min(56vh,520px);overflow:auto;border:1px solid var(--edge);border-radius:14px;background:rgba(255,255,255,.6)}
+.imp-r{display:grid;grid-template-columns:48px minmax(0,1.1fr) minmax(0,1.3fr) auto;gap:12px;align-items:center;padding:7px 12px;
+  border-bottom:1px solid rgba(95,108,125,.08);font-size:12.5px}
+.imp-r:last-child{border-bottom:0}
+.imp-r.skip{opacity:.5}
+.imp-r .ph{width:44px;height:44px;border-radius:8px}
+.imp-r b{display:block}
+.imp-r .d{display:block;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* project page */
 .p-hd{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
@@ -422,6 +430,7 @@ body.ro [data-need=edit],body.nocreate [data-need=create],body.nodel [data-need=
         <button class="btn" id="teamBtn" data-need="admin" title="People and permissions">👥 Team</button>
         <button class="btn" id="listsBtn" data-need="admin" title="Art, pricing and PO status options">Lists</button>
         <button class="btn primary" id="newBtn" data-need="create">+ New project</button>
+        <button class="btn" id="benchImpBtn" data-need="edit" style="display:none" title="Load benchmark samples from an Excel sheet">Import from Excel</button>
         <button class="btn primary" id="benchNewBtn" data-need="edit" style="display:none">+ Add benchmark</button>
       </div>
       <div id="view"></div>
@@ -526,6 +535,17 @@ body.ro [data-need=edit],body.nocreate [data-need=create],body.nodel [data-need=
     <div class="dlg-ft"><button class="btn del" id="bDel">Delete</button><div class="spacer"></div><button class="btn" id="bCancel">Cancel</button><button class="btn primary" id="bSave">Add benchmark</button></div>
   </div>
 </dialog>
+
+<dialog id="impDlg" class="mid">
+  <div class="dlg-bd">
+    <div class="dlg-t" id="iTitle">Import from Excel</div>
+    <div class="hint" id="iSub"></div>
+    <div class="imp-list" id="iList"></div>
+    <div class="err" id="iErr"></div>
+    <div class="dlg-ft"><button class="btn" id="iCancel">Cancel</button><button class="btn primary" id="iGo">Import</button></div>
+  </div>
+</dialog>
+<input type="file" id="impFile" accept=".xlsx" hidden>
 
 <dialog id="cfmDlg">
   <div class="dlg-bd">
@@ -1497,7 +1517,7 @@ function render(){
   $("#head").classList.toggle("hide", !(v === "dash" || v === "kanban" || v === "table" || bench));
   $("#gSeg").style.display = v === "dash" ? "" : "none";
   $("#aSeg").style.display = $("#newBtn").style.display = bench ? "none" : "";
-  $("#bSeg").style.display = $("#benchNewBtn").style.display = bench ? "" : "none";
+  $("#bSeg").style.display = $("#benchNewBtn").style.display = $("#benchImpBtn").style.display = bench ? "" : "none";
   [...$("#vSeg").children].forEach(b => b.classList.toggle("on", b.dataset.v === v));
   [...$("#aSeg").children].forEach(b => b.classList.toggle("on", b.dataset.a === S.arch));
   [...$("#bSeg").children].forEach(b => b.classList.toggle("on", b.dataset.b === S.bArch));
@@ -2000,6 +2020,160 @@ async function deleteBench(){
     S.bench = S.bench.filter(x => x !== b); S.pending.delete("b" + b.id);
     $("#benchDlg").close(); render(); toast("Deleted " + b.item);
   } catch(e){ b._gone = false; $("#bErr").textContent = "Couldn't delete — " + (e.message || e); }
+}
+
+/* ---------- import benchmarks from Excel ----------
+   Reads an .xlsx in the browser: the first sheet's rows under its column
+   titles, plus the pictures sitting in the benchmark-picture column. */
+const NS_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const IMP = { wbk:null, drafts:[], urls:new Map(), names:null, busy:false };
+function unzip(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder(), files = new Map();
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;      // end of central directory
+  if (e < 0) throw new Error("that isn't an Excel workbook (.xlsx)");
+  let p = dv.getUint32(e + 16, true);
+  for (let n = dv.getUint16(e + 10, true); n > 0 && dv.getUint32(p, true) === 0x02014b50; n--){
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), off = dv.getUint32(p + 42, true);
+    files.set(td.decode(u8.subarray(p + 46, p + 46 + nlen)), async () => {
+      const at = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = u8.subarray(at, at + size);
+      if (method === 0) return raw;
+      if (method !== 8) throw new Error("the workbook is packed in a way this page can't open");
+      return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    });
+    p += 46 + nlen + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  return files;
+}
+function zipJoin(dir, target){
+  if (target[0] === "/") return target.slice(1);
+  const out = dir.split("/").filter(Boolean);
+  target.split("/").forEach(s => { if (s === "..") out.pop(); else if (s !== ".") out.push(s); });
+  return out.join("/");
+}
+async function readWorkbook(file){
+  if (!("DecompressionStream" in window)) throw new Error("this browser can't open Excel files — use a current Edge or Chrome");
+  const z = unzip(await file.arrayBuffer()), td = new TextDecoder();
+  const xml = async name => { const f = name && z.get(name); return f ? new DOMParser().parseFromString(td.decode(await f()), "application/xml") : null; };
+  const tags = (node, name) => node ? [...node.getElementsByTagNameNS("*", name)] : [];
+  const rels = async part => {
+    const i = part.lastIndexOf("/"), dir = part.slice(0, i), m = new Map();
+    tags(await xml(dir + "/_rels/" + part.slice(i + 1) + ".rels"), "Relationship").forEach(r => m.set(r.getAttribute("Id"), zipJoin(dir, r.getAttribute("Target"))));
+    return m;
+  };
+  const wb = await xml("xl/workbook.xml"); if (!wb) throw new Error("that isn't an Excel workbook (.xlsx)");
+  const sheetEl = tags(wb, "sheet").find(s => s.getAttribute("state") !== "hidden") || tags(wb, "sheet")[0];
+  const part = sheetEl && (await rels("xl/workbook.xml")).get(sheetEl.getAttributeNS(NS_REL, "id")), sh = await xml(part);
+  if (!sh) throw new Error("the workbook's first sheet couldn't be read");
+  const strs = tags(await xml("xl/sharedStrings.xml"), "si").map(si => tags(si, "t").map(t => t.textContent).join(""));
+  const colOf = ref => { let n = 0; for (const ch of String(ref).replace(/[^A-Z]/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const rows = new Map();
+  tags(sh, "row").forEach(row => {
+    const cells = new Map();
+    tags(row, "c").forEach(c => {
+      const t = c.getAttribute("t"), v = tags(c, "v")[0], raw = v ? v.textContent : "";
+      const val = t === "s" ? strs[Number(raw)] || "" : t === "inlineStr" ? tags(c, "t").map(x => x.textContent).join("") : t === "b" ? (raw === "1" ? "Yes" : "No")
+        : t === "str" || t === "e" || raw === "" || isNaN(raw) ? raw : Number(raw);
+      if (val !== "") cells.set(colOf(c.getAttribute("r")), val);
+    });
+    if (cells.size) rows.set(Number(row.getAttribute("r")), cells);
+  });
+  const pics = [], drawEl = tags(sh, "drawing")[0];
+  if (drawEl){
+    const dpart = (await rels(part)).get(drawEl.getAttributeNS(NS_REL, "id")), drels = dpart ? await rels(dpart) : new Map();
+    tags(await xml(dpart), "from").forEach(fr => {
+      const blip = tags(fr.parentNode, "blip")[0], path = blip && drels.get(blip.getAttributeNS(NS_REL, "embed"));
+      if (path && z.has(path)) pics.push({ row:Number(tags(fr, "row")[0].textContent) + 1, col:Number(tags(fr, "col")[0].textContent), path:path });
+    });
+  }
+  const kind = path => ({ jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png", gif:"image/gif", webp:"image/webp", bmp:"image/bmp" })[lc(path.split(".").pop())] || "";
+  return { sheet:sheetEl.getAttribute("name") || "", rows:rows, pics:pics, blob:async path => new Blob([await z.get(path)()], { type:kind(path) }) };
+}
+/* column titles are matched loosely; the first Brand is the benchmark's, the second our style's */
+function sheetToDrafts(wbk){
+  const nums = [...wbk.rows.keys()].sort((a, b) => a - b), hk = v => lc(v).replace(/[^a-z0-9]+/g, " ").trim();
+  const hr = nums.find(n => [...wbk.rows.get(n).values()].map(hk).some(h => /item|^style/.test(h)));
+  if (!hr) throw new Error("no column titles found — the sheet needs titles like Item Name and Style");
+  const col = {};
+  [...wbk.rows.get(hr).entries()].sort((a, b) => a[0] - b[0]).forEach(([c, v]) => {
+    const h = hk(v);
+    const k = /m1s|our (image|pic)/.test(h) ? "" : /pic|image|photo/.test(h) ? "pic" : /sent/.test(h) ? "sent" : /^status/.test(h) ? "status" : /item/.test(h) ? "item"
+      : /purchase|bought|order date/.test(h) ? "bought" : /arriv|received/.test(h) ? "arrived" : /factory/.test(h) ? "factory" : /^style/.test(h) ? "style"
+      : /desc/.test(h) ? "desc" : /quote/.test(h) ? "sheet" : /note|comment/.test(h) ? "notes" : /^brand/.test(h) ? ("brand" in col ? "styleBrand" : "brand") : "";
+    if (k && !(k in col)) col[k] = c;
+  });
+  const drafts = [];
+  nums.filter(n => n > hr).forEach(n => {
+    const cells = wbk.rows.get(n), txt = k => col[k] == null ? "" : norm(cells.get(col[k]));
+    const day = k => {
+      const v = col[k] == null ? "" : cells.get(col[k]);
+      if (typeof v === "number") return v > 20000 && v < 80000 ? new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10) : "";
+      const d = v ? new Date(v) : null;
+      return d && !isNaN(d) && d.getFullYear() > 2000 ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : "";
+    };
+    const style = txt("style"), item = txt("item") || style, st = txt("status"), fac = txt("factory");
+    if (!item) return;
+    const hits = style ? S.tracker.filter(r => lc(r.style) === lc(style)) : [], t = hits.find(r => !r.archived) || hits[0] || null;
+    const pic = col.pic == null ? null : wbk.pics.find(x => x.row === n && x.col === col.pic);
+    drafts.push({ picPath:pic ? pic.path : "", linked:!!t,
+      dup:S.bench.some(b => lc(b.item) === lc(item) && lc(benchStyle(b).style) === lc(style)),
+      d:{ item:item, brand:txt("brand"), status:/closed/i.test(st) && !/open/i.test(st) ? "Closed" : "Open", bought:day("bought"), arrived:day("arrived"),
+        factory:S.factories.find(f => lc(f) === lc(fac)) || (/^drop ?down$/i.test(fac) ? "" : fac), sent:/^(yes|y|sent|true|x)$/i.test(txt("sent")),
+        notes:txt("notes"), orderedBy:"", sentDate:"", trackerId:t ? t.id : "", style:t ? t.style : style, desc:t ? t.desc : txt("desc"),
+        styleBrand:t ? t.brand : txt("styleBrand"), sheet:t ? t.sheet : txt("sheet"), styleImg:t ? t.img : keyOf(style) } });
+  });
+  return drafts;
+}
+function closeImport(){ IMP.urls.forEach(u => URL.revokeObjectURL(u)); IMP.urls = new Map(); IMP.wbk = null; IMP.drafts = []; IMP.names = null; }
+async function openImport(file){
+  if (!S.can.edit || IMP.busy) return;
+  try {
+    toast("Reading " + file.name + "…");
+    if (S.trackerState !== "ready") await loadTracker();
+    const wbk = await readWorkbook(file), drafts = sheetToDrafts(wbk);
+    if (!drafts.length) throw new Error("no rows found under the column titles");
+    closeImport(); IMP.wbk = wbk; IMP.drafts = drafts;
+    for (const x of drafts) if (x.picPath && !IMP.urls.has(x.picPath)) IMP.urls.set(x.picPath, URL.createObjectURL(await wbk.blob(x.picPath)));
+    $("#iTitle").textContent = "Import from " + file.name;
+    $("#iErr").textContent = ""; renderImport();
+    $("#impDlg").showModal();
+  } catch(e){ console.error(e); toast("Couldn't read that file — " + (e.message || e), 6000); }
+}
+function renderImport(){
+  const todo = IMP.drafts.filter(x => !x.dup), skip = IMP.drafts.length - todo.length, loose = todo.filter(x => x.d.style && !x.linked).length;
+  $("#iSub").textContent = plural(IMP.drafts.length, "row") + " on the sheet “" + IMP.wbk.sheet + "”." + (skip ? " " + skip + " already in the list will be skipped." : "") +
+    (loose ? " " + plural(loose, "style") + " not found in the Quote Tracker will come in as typed." : "") +
+    (S.trackerState !== "ready" ? " The Quote Tracker couldn't be loaded, so styles come in as typed." : "");
+  $("#iList").innerHTML = IMP.drafts.map(x => {
+    const d = x.d, u = IMP.urls.get(x.picPath);
+    return '<div class="imp-r' + (x.dup ? " skip" : "") + '"><div class="ph' + (u ? "" : " none") + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : "NO IMG") + "</div>" +
+      "<div><b>" + esc(d.item) + '</b><span class="d">' + esc(d.brand || "No brand") + "</span></div>" +
+      "<div><b>" + esc(d.style || "No style") + '</b><span class="d">' + esc(d.style ? (x.linked ? "In the Quote Tracker" : "Not in the Quote Tracker") + (d.desc ? " · " + d.desc : "") : "") + "</span></div>" +
+      '<span class="tp">' + (x.dup ? "Already in the list" : esc(stageMeta(benchStage(d)).label)) + "</span></div>";
+  }).join("");
+  $("#iGo").disabled = !todo.length; $("#iGo").textContent = todo.length ? "Import " + plural(todo.length, "sample") : "Nothing new to import";
+}
+async function doImport(){
+  const todo = IMP.drafts.filter(x => !x.dup); if (!todo.length || IMP.busy) return;
+  IMP.busy = true; $("#iGo").disabled = $("#iCancel").disabled = true; $("#iErr").textContent = "";
+  const names = IMP.names = IMP.names || new Map(); let done = 0;
+  try {
+    for (const x of todo){
+      $("#iGo").textContent = "Importing " + (done + 1) + " of " + todo.length + "…";
+      if (x.picPath && !names.has(x.picPath)){
+        const im = await loadImg(await IMP.wbk.blob(x.picPath)).catch(() => null);          // a picture Excel kept in a format browsers can't draw is left out
+        names.set(x.picPath, im ? await uploadBenchPic({ full:await shrinkImg(im, 1600, .86), thumb:await shrinkImg(im, 320, .82) }) : "");
+      }
+      await createBench(Object.assign({ pic:names.get(x.picPath) || "" }, x.d));
+      x.dup = true; done++;                                  // pressing Import again after an error carries on from here
+    }
+    IMP.busy = false; IMP.names = null;
+    $("#impDlg").close(); render(); toast("Imported " + plural(done, "sample"));
+  } catch(e){
+    console.error(e);
+    IMP.busy = false; render(); renderImport();
+    $("#iErr").textContent = "Stopped after " + done + " of " + todo.length + " — " + (e.status === 403 ? "no permission to write to SharePoint." : (e.message || e)) + " Press Import to carry on.";
+  }
+  $("#iCancel").disabled = false;
 }
 
 /* ---------- project page ---------- */
@@ -2663,6 +2837,12 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(() => { S[S.view === "bench" ? "bq" : "q"] = $("#q").value; render(); }, 120); });
   $("#bSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.bArch = b.dataset.b; S.bStages.clear(); saveUi(); render(); });
   $("#benchNewBtn").onclick = () => openBench("");
+  $("#benchImpBtn").onclick = () => $("#impFile").click();
+  $("#impFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) openImport(f); });
+  $("#iCancel").onclick = () => $("#impDlg").close();
+  $("#iGo").onclick = doImport;
+  $("#impDlg").addEventListener("cancel", e => { if (IMP.busy) e.preventDefault(); });      // Esc can't cut an import short
+  $("#impDlg").addEventListener("close", closeImport);
   const bd = $("#benchDlg"), bp = $("#bPic"); let bqt = null;
   $("#bCancel").onclick = () => bd.close();
   $("#bSave").onclick = doBenchSave;
