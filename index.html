@@ -239,6 +239,38 @@ label.fld>span.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-w
 .pic-in .ph.nost{background:transparent;border:1.5px dashed rgba(95,108,125,.22)}
 .pic-in .more{font-size:11px;font-weight:700;color:var(--muted)}
 
+/* benchmarks */
+.btbl .sub,.btbl .stg{font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.btbl .stg{font-weight:700}
+.btbl th{white-space:normal;line-height:1.3;vertical-align:bottom}
+.btbl .sty{min-width:0;white-space:nowrap}
+.btbl select.bst{min-width:92px}
+.btbl select.fac{width:auto;min-width:130px;max-width:200px}
+dialog.bench{max-width:920px}
+.b-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+.b-sec{display:flex;flex-direction:column;gap:10px;min-width:0}
+.b-h{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.b-pic{height:190px;border:1.5px dashed rgba(95,108,125,.32);border-radius:14px;background:rgba(255,255,255,.6);display:flex;align-items:center;
+  justify-content:center;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;overflow:hidden;padding:8px}
+.b-pic b{color:var(--ink);font-size:13px}
+.b-pic.has{border-style:solid;border-color:var(--edge);cursor:default;background:#fff}
+.b-pic.over{background:rgba(47,155,214,.1);border-color:var(--accentink)}
+.b-pic img{max-width:100%;max-height:100%;object-fit:contain}
+.b-pic .ph{width:100%;height:100%;border:0;border-radius:0;background:transparent;cursor:zoom-in}
+.b-acts{display:flex;gap:8px}
+.b-acts:empty{display:none}
+.b-st{display:flex;gap:11px;align-items:flex-start;padding:10px;border-radius:14px;background:rgba(255,255,255,.72);border:1px solid var(--edge)}
+.b-st .ph{width:76px;height:76px;cursor:zoom-in}
+#bStyle .search{width:100%}
+.b-res{max-height:262px;overflow:auto;border:1px solid var(--edge);border-radius:12px;background:rgba(255,255,255,.6)}
+.b-res:empty{display:none}
+.b-r{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid rgba(95,108,125,.08);
+  cursor:pointer;font-size:12.5px}
+.b-r:hover{background:#fff}
+.b-r .ph{width:44px;height:44px;border-radius:8px}
+.b-r .d{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+
 /* project page */
 .p-hd{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
 .p-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -337,7 +369,8 @@ body.ro [data-need=edit],body.nocreate [data-need=create],body.nodel [data-need=
   .prow>:nth-child(n+3),.cols-hd>:nth-child(n+3){display:none}
   .p-grid{grid-template-columns:1fr 1fr}
   .p-grid .w3{grid-column:1/-1}
-  .trk3,.row3{grid-template-columns:1fr}
+  .trk3,.row3,.b-cols{grid-template-columns:1fr}
+  .b-row{grid-template-columns:1fr 1fr}
   .pk-row{grid-template-columns:26px 44px 110px minmax(0,1fr)}
   .pk-row>:nth-child(n+5){display:none}
   .search{width:170px}
@@ -372,15 +405,17 @@ body.ro [data-need=edit],body.nocreate [data-need=create],body.nodel [data-need=
     <div class="outer">
       <div class="phead" id="head">
         <h1 id="hTitle">Sales Projects</h1>
-        <div class="seg" id="vSeg"><button data-v="dash" class="on">Dashboard</button><button data-v="kanban">Kanban</button><button data-v="table">Table</button></div>
+        <div class="seg" id="vSeg"><button data-v="dash" class="on">Dashboard</button><button data-v="kanban">Kanban</button><button data-v="table">Table</button><button data-v="bench">Benchmarks</button></div>
         <div class="spacer"></div>
         <input class="search" id="q" placeholder="Search projects, styles, people…" autocomplete="off">
         <div class="seg" id="aSeg"><button data-a="Active" class="on">Active</button><button data-a="Archived">Archived</button><button data-a="All">All</button></div>
+        <div class="seg" id="bSeg" style="display:none"><button data-b="Open" class="on">Open</button><button data-b="Closed">Closed</button><button data-b="All">All</button></div>
         <div class="seg" id="gSeg" title="Group the dashboard"><button data-g="company" class="on">By company</button><button data-g="buyer">By buyer</button></div>
         <button class="btn sm" id="reloadBtn" title="Reload from SharePoint">↻</button>
         <button class="btn" id="teamBtn" data-need="admin" title="People and permissions">👥 Team</button>
         <button class="btn" id="listsBtn" data-need="admin" title="Art, pricing and PO status options">Lists</button>
         <button class="btn primary" id="newBtn" data-need="create">+ New project</button>
+        <button class="btn primary" id="benchNewBtn" data-need="edit" style="display:none">+ Add benchmark</button>
       </div>
       <div id="view"></div>
     </div>
@@ -455,6 +490,36 @@ body.ro [data-need=edit],body.nocreate [data-need=create],body.nodel [data-need=
   </div>
 </dialog>
 
+<dialog id="benchDlg" class="bench">
+  <div class="dlg-bd">
+    <div class="pk-hd"><div class="dlg-t" id="bTitle">Add a benchmark sample</div><div class="spacer"></div><span class="hint" id="bMeta"></span></div>
+    <div class="b-cols">
+      <div class="b-sec">
+        <div class="b-h">Benchmark</div>
+        <div class="b-pic" id="bPic"></div>
+        <div class="b-acts" id="bPicActs"></div>
+        <input type="file" id="bFile" accept="image/*" hidden>
+        <label class="fld"><span>Brand</span><input id="bBrand" list="dlBenchBrand" autocomplete="off" placeholder="e.g. Charlotte Tilbury"></label>
+        <label class="fld"><span>Item name</span><input id="bItem" autocomplete="off" placeholder="What to order"></label>
+      </div>
+      <div class="b-sec">
+        <div class="b-h">Our style</div>
+        <div class="b-sec" id="bStyle"></div>
+      </div>
+    </div>
+    <div class="b-row">
+      <label class="fld"><span>Status</span><select id="bStatus"><option>Open</option><option>Closed</option></select></label>
+      <label class="fld"><span>Purchase date</span><input type="date" id="bBought"></label>
+      <label class="fld"><span>Arrived</span><input type="date" id="bArrived"></label>
+      <label class="fld"><span>Factory</span><select id="bFactory"></select><div class="since" id="bFacHint"></div></label>
+      <label class="fld"><span>Sent to factory</span><span class="chk"><input type="checkbox" id="bSent"> Sent</span></label>
+    </div>
+    <label class="fld"><span>Notes</span><textarea id="bNotes" rows="2" placeholder="Where to buy it, order number, cost…"></textarea></label>
+    <div class="err" id="bErr"></div>
+    <div class="dlg-ft"><button class="btn del" id="bDel">Delete</button><div class="spacer"></div><button class="btn" id="bCancel">Cancel</button><button class="btn primary" id="bSave">Add benchmark</button></div>
+  </div>
+</dialog>
+
 <dialog id="cfmDlg">
   <div class="dlg-bd">
     <div class="dlg-t" id="cfmMsg"></div>
@@ -491,8 +556,11 @@ const CFG = {
   trackerF     : { style:"Title", desc:"Descr", img:"ImgKey", date:"QuoteDate", brand:"Brand", category:"Category",
                    customer:"Customer", stage:"Stage", action:"ActionItem", sheet:"QuoteSheet", archived:"Archived" },
 
+  listBench    : "Benchmark_Samples",
+  listFactories: "Factories",                        // Factory Emailer's list, read-only here
   docsDrive    : "Documents",
   imgPath      : "Quote Sheets/Quote Images",        // shared photo store: /thumb + /full, <KEY>.jpg
+  benchImgPath : "Sales Projects/Benchmark Images",  // benchmark pictures: /thumb + /full, <name>.jpg
   settingsPath : "Sales Projects/_settings/settings.json",
   trackerUrl   : "https://saulb96.github.io/quote-tracker/",
   directoryUrl : "https://saulb96.github.io/quote-directory/"
@@ -527,6 +595,40 @@ const LONG_COLS = ["Notes", "StylesJson", "HistoryJson"];
 const FMAP = { name:"Title", company:"Company", buyer:"Buyer", status:"Status", waitingOn:"WaitingOn", waitingOnName:"WaitingOnName",
   waitingSince:"WaitingSince", nextStep:"NextStep", notes:"Notes", styles:"StylesJson", history:"HistoryJson", archived:"Archived",
   category:"Category", projDate:"ProjectDate", art:"ArtStatus", pricing:"PricingStatus", po:"PoStatus", writeUp:"WriteUp" };
+
+/* Benchmark_Samples columns (Title = the benchmark's item name). Created by the
+   in-app setup on the Benchmarks tab. */
+const BENCH_COLS = [
+  { name:"SampleStatus",     text:{} },
+  { name:"BenchBrand",       text:{} },
+  { name:"BenchPicture",     text:{} },
+  { name:"PurchaseDate",     dateTime:{ format:"dateOnly" } },
+  { name:"OrderedBy",        text:{} },
+  { name:"ArrivedDate",      dateTime:{ format:"dateOnly" } },
+  { name:"Factory",          text:{} },
+  { name:"SentToFactory",    text:{} },
+  { name:"SentDate",         dateTime:{ format:"dateOnly" } },
+  { name:"TrackerId",        text:{} },
+  { name:"StyleNumber",      text:{} },
+  { name:"StyleDescription", text:{} },
+  { name:"StyleBrand",       text:{} },
+  { name:"QuoteSheetName",   text:{} },
+  { name:"StyleImage",       text:{} },
+  { name:"Notes",            text:{ allowMultipleLines:true, textType:"plain", linesForEditing:6 } }
+];
+const BCANON = BENCH_COLS.map(c => c.name);
+const BMAP = { item:"Title", status:"SampleStatus", brand:"BenchBrand", pic:"BenchPicture", bought:"PurchaseDate", orderedBy:"OrderedBy",
+  arrived:"ArrivedDate", factory:"Factory", sent:"SentToFactory", sentDate:"SentDate", trackerId:"TrackerId", style:"StyleNumber",
+  desc:"StyleDescription", styleBrand:"StyleBrand", sheet:"QuoteSheetName", styleImg:"StyleImage", notes:"Notes" };
+/* where a sample stands, worked out from its dates and ticks */
+const BSTAGES = [
+  { k:"order",   label:"To order",          color:"orange" },
+  { k:"ordered", label:"Ordered",           color:"amber" },
+  { k:"arrived", label:"Arrived — to send", color:"blue" },
+  { k:"sent",    label:"Sent to factory",   color:"green" },
+  { k:"closed",  label:"Closed",            color:"gray" }
+];
+const BM = "bm:";                                  // photo keys with this prefix are benchmark pictures
 
 /* the three status tracks; their option lists live in settings and default to these */
 const TRACKS = [
@@ -563,7 +665,9 @@ const S = {
   acct:null, siteId:null, lists:{}, cols:{}, missingCols:[], colProblems:[], driveDocs:null,
   projects:[], loadedAt:0, ready:false,
   tracker:[], trackerById:new Map(), trackerState:"idle", trackerErr:"", trP:null,
-  settings:{ people:[], statuses:[], tracks:{} }, settingsOk:false, settingsErr:"", setPending:false, setTimer:null, folderOk:false,
+  settings:{ people:[], statuses:[], tracks:{} }, settingsOk:false, settingsErr:"", setPending:false, setTimer:null, folders:new Set(),
+  bench:[], bState:"idle", bErr:"", bP:null, bcols:{}, bMissing:[], bq:"", bArch:"Open", bStages:new Set(), bSort:{ k:"status", dir:1 },
+  factories:[], facState:"idle", facErr:"",
   can:{ admin:false, create:false, edit:false, delete:false },
   view:"dash", listView:"dash", curId:null, q:"", arch:"Active", group:"company",
   fTrack:{ art:new Set(), pricing:new Set(), po:new Set() }, fWho:new Set(), folds:{}, kbHide:false, tSort:{ k:"company", dir:1 },
@@ -715,17 +819,22 @@ const projList = () => listId(CFG.listProjects);
 const itemUrl = id => "/sites/" + S.siteId + "/lists/" + projList() + "/items/" + id;
 /* map canonical column names to the real internal names (handles the digit
    SharePoint appends when a same-named column existed before) */
-async function resolveColumns(){
-  const cols = await gAll("/sites/" + S.siteId + "/lists/" + projList() + "/columns?$select=name,displayName,readOnly,text&$top=300");
+function matchCols(cols, names){
   const writable = cols.filter(c => !c.readOnly);
   const strip = s => String(s).replace(/\d+$/, "").toLowerCase();
-  S.cols = {}; S.missingCols = []; S.colProblems = [];
-  CANON.forEach(canon => {
+  const map = {}, missing = [];
+  names.forEach(canon => {
     const w = canon.toLowerCase();
     const hit = writable.find(c => c.name === canon) || writable.find(c => String(c.name).toLowerCase() === w)
       || writable.find(c => strip(c.name) === w) || writable.find(c => String(c.displayName || "").toLowerCase().replace(/\s+/g, "") === w);
-    if (hit) S.cols[canon] = hit.name; else S.missingCols.push(canon);
+    if (hit) map[canon] = hit.name; else missing.push(canon);
   });
+  return { map:map, missing:missing };
+}
+const listCols = id => gAll("/sites/" + S.siteId + "/lists/" + id + "/columns?$select=name,displayName,readOnly,text&$top=300");
+async function resolveColumns(){
+  const cols = await listCols(projList()), m = matchCols(cols, CANON);
+  S.cols = m.map; S.missingCols = m.missing; S.colProblems = [];
   LONG_COLS.forEach(k => {
     const c = cols.find(x => x.name === S.cols[k]), tx = c && c.text;
     if (!tx) return;
@@ -783,7 +892,7 @@ async function loadSettings(){
   }
 }
 async function ensureFolders(path){
-  if (S.folderOk) return;
+  if (S.folders.has(path)) return;
   const parts = path.split("/"); let cur = "";
   for (const name of parts){
     const parent = cur; cur = cur ? cur + "/" + name : name;
@@ -795,7 +904,7 @@ async function ensureFolders(path){
         .catch(err => { if (err.status !== 409) throw err; });
     }
   }
-  S.folderOk = true;
+  S.folders.add(path);
 }
 function settingsChanged(){
   if (!S.settingsOk){ toast("Settings couldn't be read, so changes can't be saved — reload and try again."); return; }
@@ -1006,7 +1115,11 @@ function renderKeepFocus(){
   S.refocusing = true; n.focus(); S.refocusing = false;
   try { if (s1 != null) n.setSelectionRange(s1, s2); } catch(e){}
 }
-function flushAll(){ S.projects.forEach(p => { if (p._dirty && p._dirty.size) flush(p); }); if (S.setPending) saveSettings(); }
+function flushAll(){
+  S.projects.forEach(p => { if (p._dirty && p._dirty.size) flush(p); });
+  S.bench.forEach(b => { if (b._dirty && b._dirty.size) benchFlush(b); });
+  if (S.setPending) saveSettings();
+}
 function editingNow(){ const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest("#view")); }
 function setSave(){
   const el = $("#saveState"); if (!el) return;
@@ -1072,6 +1185,167 @@ function removeStyle(p, sid){
   touch(p, "styles", "history");
 }
 
+/* ============================== BENCHMARKS ==========================
+   Benchmark samples the team buys for a style and sends to a factory, one
+   row each in Benchmark_Samples. Reads the Quote Tracker and the Factory
+   Emailer's Factories list; never writes to either. */
+const benchList = () => listId(CFG.listBench);
+const BC = k => S.bcols[k] || k;
+const bItemUrl = id => "/sites/" + S.siteId + "/lists/" + benchList() + "/items/" + id;
+const benchById = id => S.bench.find(b => b.id === String(id)) || null;
+async function resolveBenchColumns(){
+  const m = matchCols(await listCols(benchList()), BCANON);
+  S.bcols = m.map; S.bMissing = m.missing;
+}
+async function createBenchList(){
+  await gf("/sites/" + S.siteId + "/lists", { method:"POST", scopes:MANAGE_SCOPES, body:JSON.stringify({ displayName:CFG.listBench, columns:BENCH_COLS, list:{ template:"genericList" } }) });
+}
+async function addMissingBenchColumns(){
+  for (const k of S.bMissing.slice()){
+    const def = BENCH_COLS.find(c => c.name === k);
+    await gf("/sites/" + S.siteId + "/lists/" + benchList() + "/columns", { method:"POST", scopes:MANAGE_SCOPES, body:JSON.stringify(def) });
+  }
+}
+function benchFrom(it){
+  const f = it.fields || {}, F = k => f[BC(k)], day = k => String(F(k) || "").slice(0, 10);
+  const by = x => (x && x.user && (x.user.displayName || x.user.email)) || "";
+  return {
+    id:String(it.id), item:norm(f.Title), status:/^closed$/i.test(norm(F("SampleStatus"))) ? "Closed" : "Open",
+    brand:norm(F("BenchBrand")), pic:norm(F("BenchPicture")), bought:day("PurchaseDate"), orderedBy:norm(F("OrderedBy")),
+    arrived:day("ArrivedDate"), factory:norm(F("Factory")), sent:/^yes$/i.test(norm(F("SentToFactory"))), sentDate:day("SentDate"),
+    trackerId:norm(F("TrackerId")), style:norm(F("StyleNumber")), desc:norm(F("StyleDescription")), styleBrand:norm(F("StyleBrand")),
+    sheet:norm(F("QuoteSheetName")), styleImg:norm(F("StyleImage")), notes:String(F("Notes") || ""),
+    created:it.createdDateTime || "", createdBy:by(it.createdBy), modified:it.lastModifiedDateTime || "", modifiedBy:by(it.lastModifiedBy)
+  };
+}
+function loadBench(){
+  if (S.bP) return S.bP;
+  if (S.bState !== "ready") S.bState = "loading";
+  const run = async () => {
+    try {
+      if (!benchList()){ S.bState = "missing"; return; }
+      await resolveBenchColumns();
+      const sel = ["Title"].concat(BCANON.filter(k => S.bcols[k]).map(k => S.bcols[k])).join(",");
+      const rows = await gAll("/sites/" + S.siteId + "/lists/" + benchList() + "/items?$expand=fields($select=" + sel + ")&$top=999");
+      const keep = new Map(S.bench.filter(b => (b._dirty && b._dirty.size) || b._saving).map(b => [b.id, b]));
+      S.bench = rows.map(r => keep.get(String(r.id)) || benchFrom(r));
+      S.bState = "ready"; S.bErr = "";
+    } catch(e){
+      S.bErr = e.message || String(e); if (S.bState !== "ready") S.bState = "error";
+      console.warn("Benchmarks unreachable:", e);
+    }
+  };
+  S.bP = run().then(() => { S.bP = null; if (S.view === "bench") renderKeepFocus(); });
+  return S.bP;
+}
+function loadFactories(){
+  if (S.facState !== "idle") return;
+  S.facState = "loading";
+  const run = async () => {
+    try {
+      const id = listId(CFG.listFactories);
+      if (!id) throw new Error("The Factories list wasn't found on " + CFG.sitePath + ".");
+      const url = sel => "/sites/" + S.siteId + "/lists/" + id + "/items?$expand=fields" + sel + "&$top=999";
+      let rows;
+      try { rows = await gAll(url("($select=Title,FactoryName)")); }
+      catch(e){ if (e.status !== 400) throw e; rows = await gAll(url("")); }
+      const names = rows.map(r => norm((r.fields || {}).FactoryName || (r.fields || {}).Title)).filter(Boolean);
+      S.factories = [...new Map(names.map(n => [lc(n), n])).values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity:"base" }));
+      S.facState = "ready";
+    } catch(e){
+      S.facState = "error"; S.facErr = e.message || String(e);
+      console.warn("Factories unreachable:", e);
+    }
+  };
+  run().then(() => { if (S.view === "bench") renderKeepFocus(); if ($("#benchDlg").open) fillFactorySel($("#bFactory").value); });
+}
+function bFieldVal(b, k){
+  if (k === "sent") return b.sent ? "Yes" : "";
+  if (k === "bought" || k === "arrived" || k === "sentDate") return b[k] ? new Date(b[k] + "T12:00:00Z").toISOString() : null;
+  return b[k] == null ? "" : b[k];
+}
+function bTouch(b){
+  const keys = Array.prototype.slice.call(arguments, 1);
+  b._dirty = b._dirty || new Set(); keys.forEach(k => b._dirty.add(k));
+  b.modified = new Date().toISOString(); b.modifiedBy = myName();
+  S.pending.add("b" + b.id); setSave();
+  clearTimeout(b._t); b._t = setTimeout(() => benchFlush(b), SAVE_MS);
+}
+/* Field-level PATCH of what changed, so two people editing different fields
+   of one sample don't overwrite each other. */
+async function benchFlush(b){
+  clearTimeout(b._t);
+  if (b._gone || b._saving) return;
+  if (!b._dirty || !b._dirty.size){ S.pending.delete("b" + b.id); setSave(); return; }
+  const keys = [...b._dirty]; b._dirty = new Set();
+  const fields = {}; keys.forEach(k => { const col = BMAP[k]; if (col === "Title" || S.bcols[col]) fields[BC(col)] = bFieldVal(b, k); });
+  b._saving = true; S.saving++; setSave();
+  try {
+    await gf(bItemUrl(b.id) + "/fields", { method:"PATCH", body:JSON.stringify(fields) });
+    S.everSaved = true; if (!/^Settings/.test(S.saveErr)) S.saveErr = "";
+  } catch(e){
+    keys.forEach(k => b._dirty.add(k));
+    S.saveErr = e.status === 404 ? "“" + b.item + "” was deleted by someone else — reload." : e.status === 403 ? "No permission to save to SharePoint." : (e.message || "Save failed");
+    console.error(e);
+  } finally { b._saving = false; S.saving--; }
+  if (b._dirty.size && !S.saveErr) b._t = setTimeout(() => benchFlush(b), SAVE_MS);
+  else if (!b._dirty.size) S.pending.delete("b" + b.id);
+  setSave();
+}
+/* one change; a purchase date records who ordered, a sent tick records when */
+function bSet(b, k, v){
+  const was = b[k]; if (was === v) return;
+  b[k] = v; const keys = [k];
+  if (k === "bought" && !(was && v)){ b.orderedBy = v ? myName() : ""; keys.push("orderedBy"); }
+  if (k === "sent"){ b.sentDate = v ? todayIso() : ""; keys.push("sentDate"); }
+  bTouch.apply(null, [b].concat(keys));
+}
+async function createBench(d){
+  const fields = {};
+  Object.keys(BMAP).forEach(k => {
+    const col = BMAP[k], v = bFieldVal(d, k);
+    if (v !== "" && v != null && (col === "Title" || S.bcols[col])) fields[BC(col)] = v;
+  });
+  const it = await gf("/sites/" + S.siteId + "/lists/" + benchList() + "/items", { method:"POST", body:JSON.stringify({ fields:fields }) });
+  const b = benchFrom(Object.assign({ createdDateTime:new Date().toISOString() }, it, { fields:Object.assign({}, fields, it && it.fields) }));
+  if (!b.createdBy) b.createdBy = myName();
+  S.bench.push(b); S.everSaved = true;
+  return b;
+}
+const benchStage = b => b.status === "Closed" ? "closed" : b.sent ? "sent" : b.arrived ? "arrived" : b.bought ? "ordered" : "order";
+const stageMeta = k => BSTAGES.find(s => s.k === k) || BSTAGES[0];
+/* our style for a sample: live from the Quote Tracker when linked, else what was saved */
+function benchStyle(b){
+  const t = b.trackerId ? S.trackerById.get(String(b.trackerId)) || null : null;
+  return { style:(t && t.style) || b.style, desc:(t && t.desc) || b.desc, brand:(t && t.brand) || b.styleBrand,
+    sheet:(t && t.sheet) || b.sheet, img:(t && t.img) || b.styleImg, t:t };
+}
+async function uploadBenchPic(np){
+  const name = "bm-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  for (const size of ["full", "thumb"]){
+    const dir = CFG.benchImgPath + "/" + size;
+    await ensureFolders(dir);
+    await gf("/drives/" + S.driveDocs + "/root:/" + encPath(dir + "/" + name + ".jpg") + ":/content",
+      { method:"PUT", headers:{ "Content-Type":"image/jpeg" }, body:np[size] });
+  }
+  PH.map.set(BM + name, URL.createObjectURL(np.thumb));
+  return name;
+}
+function loadImg(file){
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("that file isn't a picture the browser can read")); };
+    im.src = u;
+  });
+}
+function shrinkImg(im, max, q){
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, r = Math.min(1, max / Math.max(w, h, 1));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r));
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("the picture couldn't be converted")), "image/jpeg", q));
+}
+
 /* ============================== QUOTE TRACKER (read-only) =========== */
 function loadTracker(){
   if (S.trP) return S.trP;
@@ -1099,8 +1373,9 @@ function loadTracker(){
       S.trackerState = "error"; S.trackerErr = e.message || String(e); S.trP = null;
       console.warn("Quote Tracker unreachable:", e);
     }
-    if (S.view === "project") renderKeepFocus();
+    if (S.view === "project" || S.view === "bench") renderKeepFocus();
     if ($("#pickDlg").open) renderPickList();
+    if ($("#benchDlg").open){ if ($("#bRes")) renderBRes(); else if (!BD.manual) renderBStyle(); }
   })();
   return S.trP;
 }
@@ -1112,6 +1387,10 @@ function trackerFor(s){
 /* ============================== PHOTOS ==============================
    Shared Quote Tracker store, fetched by key for what's on screen only. */
 const PH = { map:new Map(), want:new Set(), q:[], busy:false, ios:new Map() };
+function phPath(k, size){
+  const bm = k.indexOf(BM) === 0;
+  return "/drives/" + S.driveDocs + "/root:/" + encPath(bm ? CFG.benchImgPath : CFG.imgPath) + "/" + size + "/" + encodeURIComponent(bm ? k.slice(BM.length) : k) + ".jpg";
+}
 function phHtml(k, act, cap){
   const at = act ? ' data-act="' + act + '"' + (cap ? ' data-cap="' + esc(cap) + '"' : "") : "";
   if (!k) return '<div class="ph none"' + at + ">NO IMG</div>";
@@ -1145,7 +1424,7 @@ async function pumpPhotos(){
       const chunk = PH.q.splice(0, 20);
       try {
         const res = await gf("/$batch", { method:"POST", body:JSON.stringify({ requests:chunk.map((k, i) => ({ id:String(i + 1), method:"GET",
-          url:"/drives/" + S.driveDocs + "/root:/" + encPath(CFG.imgPath) + "/thumb/" + encodeURIComponent(k) + ".jpg" })) }) });
+          url:phPath(k, "thumb") })) }) });
         const got = new Map();
         ((res && res.responses) || []).forEach(r => { got.set(chunk[Number(r.id) - 1], (r.status === 200 && r.body && r.body["@microsoft.graph.downloadUrl"]) || null); });
         chunk.forEach(k => { PH.map.set(k, got.has(k) ? got.get(k) : null); PH.want.delete(k); });
@@ -1171,13 +1450,13 @@ window.phFail = function(img){
   wantPhotos([k]);
 };
 async function openLightbox(k, cap){
-  if (PH.map.get(k) === null){ toast("No photo filed for " + k + " yet"); return; }
+  if (PH.map.get(k) === null){ toast("No photo filed for " + (cap || k) + " yet"); return; }
   const dlg = $("#lbDlg"), img = $("#lbImg"), th = PH.map.get(k);
   if (th) { img.src = th; img.style.visibility = ""; } else { img.removeAttribute("src"); img.style.visibility = "hidden"; }
   $("#lbCap").textContent = cap || k;
   dlg.showModal();
   try {
-    const it = await gf("/drives/" + S.driveDocs + "/root:/" + encPath(CFG.imgPath) + "/full/" + encodeURIComponent(k) + ".jpg");
+    const it = await gf(phPath(k, "full"));
     if (it && it["@microsoft.graph.downloadUrl"] && dlg.open){ img.src = it["@microsoft.graph.downloadUrl"]; img.style.visibility = ""; }
   } catch(e){ if (!th && dlg.open) $("#lbCap").textContent = (cap || k) + " — no full-size photo"; }
 }
@@ -1198,16 +1477,23 @@ function applyFilters(set, skip){
 }
 const filtersOn = () => TRACKS.some(t => S.fTrack[t.k].size) || S.fWho.size || S.q;
 const projSort = (a, b) => daysSince(b.waitingSince) - daysSince(a.waitingSince) || a.name.localeCompare(b.name);
-const listName = () => ({ kanban:"Kanban", table:"Table" })[S.listView] || "Dashboard";
+const listName = () => ({ kanban:"Kanban", table:"Table", bench:"Benchmarks" })[S.listView] || "Dashboard";
 
 /* ============================== RENDER ============================== */
 function render(){
-  const v = S.view;
-  $("#head").classList.toggle("hide", !(v === "dash" || v === "kanban" || v === "table"));
+  const v = S.view, bench = v === "bench";
+  $("#head").classList.toggle("hide", !(v === "dash" || v === "kanban" || v === "table" || bench));
   $("#gSeg").style.display = v === "dash" ? "" : "none";
+  $("#aSeg").style.display = $("#newBtn").style.display = bench ? "none" : "";
+  $("#bSeg").style.display = $("#benchNewBtn").style.display = bench ? "" : "none";
   [...$("#vSeg").children].forEach(b => b.classList.toggle("on", b.dataset.v === v));
   [...$("#aSeg").children].forEach(b => b.classList.toggle("on", b.dataset.a === S.arch));
+  [...$("#bSeg").children].forEach(b => b.classList.toggle("on", b.dataset.b === S.bArch));
   [...$("#gSeg").children].forEach(b => b.classList.toggle("on", b.dataset.g === S.group));
+  if (S.qMode !== bench){                                   // the search box holds one search per side
+    S.qMode = bench; $("#q").value = bench ? S.bq : S.q;
+    $("#q").placeholder = bench ? "Search benchmarks, styles, factories…" : "Search projects, styles, people…";
+  }
   renderDatalists();
   if (v === "setup") renderSetup();
   else if (v === "project") renderProject();
@@ -1215,6 +1501,7 @@ function render(){
   else if (v === "lists") renderLists();
   else if (v === "kanban") renderKanban();
   else if (v === "table") renderTable();
+  else if (bench) renderBench();
   else renderDash();
   observePhotos($("#view"));
   setSave();
@@ -1223,7 +1510,8 @@ function renderDatalists(){
   const opts = vals => [...new Map(vals.filter(Boolean).map(x => [x.toLowerCase(), x])).values()].sort((a, b) => a.localeCompare(b))
     .map(x => '<option value="' + esc(x) + '">').join("");
   $("#dls").innerHTML = '<datalist id="dlCompany">' + opts(S.projects.map(p => p.company)) + '</datalist><datalist id="dlBuyer">' + opts(S.projects.map(p => p.buyer)) + "</datalist>" +
-    '<datalist id="dlCategory">' + opts(S.projects.map(p => p.category).concat(S.tracker.map(r => r.category))) + "</datalist>";
+    '<datalist id="dlCategory">' + opts(S.projects.map(p => p.category).concat(S.tracker.map(r => r.category))) + "</datalist>" +
+    '<datalist id="dlBenchBrand">' + opts(S.bench.map(b => b.brand)) + "</datalist>";
 }
 function bannersHtml(){
   let h = "";
@@ -1442,6 +1730,264 @@ function renderTable(){
   $("#view").innerHTML = bannersHtml() + summaryHtml(base, set) + (emptyHtml(set) ||
     '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr>' + th + "</tr></thead><tbody>" +
     set.slice().sort(tblSort).map(trowHtml).join("") + "</tbody></table></div></div>");
+}
+
+/* ---------- benchmarks (the sample sheet layout) ---------- */
+const BCOLS = [
+  { k:"status", label:"Status" }, { k:"", label:"Benchmark picture" }, { k:"brand", label:"Brand" }, { k:"item", label:"Item name" },
+  { k:"bought", label:"Purchase date" }, { k:"arrived", label:"Arrived" }, { k:"factory", label:"Factory" }, { k:"sent", label:"Sent" },
+  { k:"", label:"M1S image" }, { k:"style", label:"Style" }, { k:"desc", label:"Description" }, { k:"styleBrand", label:"Brand" }, { k:"sheet", label:"Quote sheet name" }
+];
+function benchHay(b){
+  const s = benchStyle(b);
+  return lc([b.item, b.brand, b.factory, b.orderedBy, b.notes, s.style, s.desc, s.brand, s.sheet, stageMeta(benchStage(b)).label].join(" "));
+}
+function benchBase(){
+  const toks = lc(S.bq).split(" ").filter(Boolean);
+  return S.bench.filter(b => (S.bArch === "All" || (S.bArch === "Closed") === (b.status === "Closed")) &&
+    (!toks.length || (h => toks.every(t => h.indexOf(t) >= 0))(benchHay(b))));
+}
+const benchFiltersOn = () => S.bStages.size || S.bq;
+function benchSort(a, b){
+  const k = S.bSort.k, d = S.bSort.dir;
+  const val = x => k === "status" ? BSTAGES.findIndex(s => s.k === benchStage(x)) : k === "sent" ? (x.sent ? 0 : 1)
+    : k === "style" || k === "desc" || k === "sheet" ? lc(benchStyle(x)[k]) : k === "styleBrand" ? lc(benchStyle(x).brand) : lc(x[k]);
+  const x = val(a), y = val(b);
+  let r;
+  if (typeof x === "number") r = x - y;
+  else { if (!x !== !y) return x ? -1 : 1; r = x.localeCompare(y); }      // blanks last either way
+  return r * d || String(a.created).localeCompare(String(b.created)) || a.item.localeCompare(b.item);
+}
+function factoryOptions(cur){
+  const names = S.factories.slice();
+  if (cur && !names.some(n => lc(n) === lc(cur))) names.unshift(cur);    // keep a factory that has left the list
+  return '<option value="">—</option>' + names.map(n => '<option value="' + esc(n) + '"' + (lc(n) === lc(cur) ? " selected" : "") + ">" + esc(n) + "</option>").join("");
+}
+function benchBannersHtml(){
+  let h = "";
+  if (S.bMissing.length) h += '<div class="banner"><span>The ' + esc(CFG.listBench) + " list is missing " + esc(S.bMissing.join(", ")) + "." +
+    (S.can.admin ? '</span><button class="btn xs" data-act="bmkcols">Add missing columns</button>' : " Ask Saul or Judah to add them.</span>") + "</div>";
+  if (S.bErr) h += '<div class="banner bad"><span>Couldn\'t refresh the benchmarks — ' + esc(S.bErr) + "</span></div>";
+  if (!S.can.edit && S.settingsOk) h += '<div class="banner info"><span>You can view the benchmarks. To add or update them, ask Saul or Judah to add you.</span></div>';
+  return h;
+}
+function benchSetupHtml(){
+  if (!S.can.admin) return '<div class="card"><div class="empty"><b>Benchmarks isn\'t set up yet</b><span>The ' + esc(CFG.listBench) +
+    " list doesn't exist on " + esc(CFG.sitePath) + " yet. Ask Saul or Judah to open this tab once to set it up.</span></div></div>";
+  return '<div class="card"><div class="card-hd"><h2>One-time setup</h2></div><div class="tm">' +
+    "<div>The <b>" + esc(CFG.listBench) + "</b> list isn't on " + esc(CFG.sitePath) + " yet. Create it here with the right columns — nothing else on the site changes.</div>" +
+    '<div class="hint">Columns: Title (item name), ' + esc(BCANON.join(", ")) + ". Benchmark pictures are saved in Documents / " + esc(CFG.benchImgPath) + ". Microsoft may ask you once to allow managing lists.</div>" +
+    '<div class="err" id="bSetupErr"></div><div><button class="btn primary" data-act="bmklist">Create the list</button></div></div></div>';
+}
+function benchSummaryHtml(base){
+  const c = countBy(base, benchStage), tot = base.length || 1, fs = S.bStages;
+  const show = BSTAGES.filter(s => S.bArch === "All" || (S.bArch === "Closed") === (s.k === "closed"));
+  const bar = show.filter(s => c.get(s.k)).map(s => '<i style="width:' + (c.get(s.k) / tot * 100) + "%;background:" + PAL[s.color][2] +
+    '" title="' + esc(s.label + ": " + c.get(s.k)) + '"></i>').join("");
+  const lg = show.map(s => '<button class="lg' + (fs.has(s.k) ? " on" : "") + (fs.size && !fs.has(s.k) ? " dim" : "") + '" data-act="bstage" data-k="' + s.k + '">' +
+    '<span class="dot" style="background:' + PAL[s.color][2] + '"></span>' + esc(s.label) + '<span class="n">' + (c.get(s.k) || 0) + "</span></button>").join("");
+  return '<div class="card sum"><div class="sum-row"><span class="sum-l">Benchmark samples · ' + base.length + "</span>" +
+    (benchFiltersOn() ? '<a href="#" class="clr" data-act="bclear">Clear filters</a>' : "") + "</div>" +
+    (base.length ? '<div class="sbar">' + bar + "</div>" : "") + '<div class="legend">' + lg + "</div></div>";
+}
+function browHtml(b){
+  const dis = S.can.edit ? "" : " disabled", at = k => ' id="b-' + k + "-" + b.id + '" data-act="bset" data-id="' + b.id + '" data-k="' + k + '"';
+  const open = ' data-act="bopen" data-id="' + b.id + '"', s = benchStyle(b), stg = stageMeta(benchStage(b));
+  const sc = PAL[b.status === "Closed" ? "gray" : "blue"];
+  const wait = b.bought && !b.arrived && b.status !== "Closed" ? daysSince(b.bought) : 0;
+  return "<tr>" +
+    '<td><select class="tsel bst"' + at("status") + ' style="background:' + sc[0] + ";color:" + sc[1] + '"' + dis + "><option" + (b.status === "Open" ? " selected" : "") +
+      ">Open</option><option" + (b.status === "Closed" ? " selected" : "") + '>Closed</option></select><div class="stg" style="color:' + PAL[stg.color][1] + '">' + esc(stg.label) + "</div></td>" +
+    '<td class="pic"><div class="pic-in">' + (b.pic ? phHtml(BM + b.pic, "zoom", [b.brand, b.item].filter(Boolean).join(" — "))
+      : '<div class="ph nost" title="No picture yet"' + open + "></div>") + "</div></td>" +
+    '<td class="by">' + esc(b.brand || "—") + "</td>" +
+    '<td class="pn"' + open + ">" + esc(b.item || "(no name)") + "</td>" +
+    '<td><input type="date" class="dt"' + at("bought") + ' value="' + esc(b.bought) + '"' + dis + ">" +
+      (b.orderedBy || wait ? '<div class="sub">' + esc(b.orderedBy) + (wait ? ' <span class="days' + (wait >= 14 ? " old" : wait >= 7 ? " mid" : "") +
+        '" title="Days since it was ordered">' + wait + "d</span>" : "") + "</div>" : "") + "</td>" +
+    '<td><input type="date" class="dt"' + at("arrived") + ' value="' + esc(b.arrived) + '"' + dis + "></td>" +
+    '<td><select class="fac"' + at("factory") + dis + ">" + factoryOptions(b.factory) + "</select></td>" +
+    '<td class="ctr"><input type="checkbox"' + at("sent") + (b.sent ? " checked" : "") + dis + ' title="Sent to the factory">' +
+      (b.sent && b.sentDate ? '<div class="sub">' + esc(fmtDay(b.sentDate)) + "</div>" : "") + "</td>" +
+    '<td class="pic"><div class="pic-in">' + (s.style || s.img ? phHtml(s.img, "zoom", [s.style, s.desc].filter(Boolean).join(" — "))
+      : '<div class="ph nost" title="No style picked yet"' + open + "></div>") + "</div></td>" +
+    '<td class="pn sty"' + open + ">" + esc(s.style || "—") + "</td>" +
+    '<td class="nt"' + open + ' title="' + esc(s.desc) + '">' + esc(s.desc || "—") + "</td>" +
+    '<td class="by">' + esc(s.brand || "—") + "</td>" +
+    '<td class="by">' + (s.sheet ? '<a href="' + esc(CFG.directoryUrl + "?sheet=" + encodeURIComponent(s.sheet)) +
+      '" target="_blank" rel="noopener" title="Open the quote sheet in Quote Directory">' + esc(s.sheet) + " ↗</a>" : "—") + "</td>" +
+  "</tr>";
+}
+function renderBench(){
+  if (S.bState === "idle") loadBench();
+  if (S.facState === "idle") loadFactories();
+  if (S.trackerState === "idle") loadTracker();
+  const v = $("#view");
+  if (S.bState === "missing"){ v.innerHTML = benchSetupHtml(); return; }
+  if (S.bState === "error"){ v.innerHTML = '<div class="card"><div class="empty"><b>Couldn\'t load the benchmarks</b><span>' + esc(S.bErr) +
+    '</span><button class="btn sm" data-act="bretry">Try again</button></div></div>'; return; }
+  if (S.bState !== "ready"){ v.innerHTML = '<div class="card"><div class="empty"><div class="inline-load"><div class="spin"></div>Loading benchmarks…</div></div></div>'; return; }
+  const base = benchBase(), set = base.filter(b => !S.bStages.size || S.bStages.has(benchStage(b)));
+  const th = BCOLS.map(c => !c.k ? '<th class="nos">' + esc(c.label) + "</th>" :
+    '<th data-act="bsort" data-k="' + c.k + '"' + (S.bSort.k === c.k ? ' class="on"' : "") + ">" + esc(c.label) +
+    (S.bSort.k === c.k ? (S.bSort.dir > 0 ? " ▲" : " ▼") : "") + "</th>").join("");
+  const empty = !S.bench.length ? '<div class="card"><div class="empty"><b>No benchmark samples yet</b><span>Add the first one the team needs to order.</span>' +
+      (S.can.edit ? '<button class="btn primary" data-act="bnew">+ Add benchmark</button>' : "") + "</div></div>"
+    : !set.length ? '<div class="card"><div class="empty">Nothing matches.' + (benchFiltersOn() ? '<button class="btn sm" data-act="bclear">Clear filters</button>' : "") + "</div></div>" : "";
+  v.innerHTML = benchBannersHtml() + benchSummaryHtml(base) + (empty ||
+    '<div class="card"><div class="tbl-wrap"><table class="tbl btbl"><thead><tr>' + th + "</tr></thead><tbody>" +
+    set.slice().sort(benchSort).map(browHtml).join("") + "</tbody></table></div></div>");
+}
+
+/* ---------- benchmark dialog ---------- */
+const BD = { id:"", style:null, manual:false, q:"", pic:"", newPic:null, picUrl:"", picP:null, picN:0, seq:0 };
+function openBench(id){
+  const b = id ? benchById(id) : null, ro = !S.can.edit;
+  if (id && !b){ toast("That benchmark wasn't found — it may have been deleted."); return; }
+  if (!b && ro){ toast("You can view benchmarks but not add them — ask Saul or Judah for access."); return; }
+  BD.seq++; BD.picN++; BD.picP = null;
+  BD.id = b ? b.id : ""; BD.pic = b ? b.pic : ""; BD.newPic = null; BD.picUrl = ""; BD.q = "";
+  BD.style = b && (b.trackerId || b.style || b.desc) ? { trackerId:b.trackerId, style:b.style, desc:b.desc, brand:b.styleBrand, sheet:b.sheet, img:b.styleImg } : null;
+  BD.manual = !!(BD.style && !BD.style.trackerId);
+  $("#bTitle").textContent = b ? "Benchmark sample" : "Add a benchmark sample";
+  $("#bMeta").textContent = b ? "Added " + (b.createdBy ? "by " + b.createdBy + " " : "") + fmtDay(String(b.created).slice(0, 10)) +
+    (b.orderedBy ? " · Ordered by " + b.orderedBy : "") + (b.sent && b.sentDate ? " · Sent " + fmtDay(b.sentDate) : "") : "";
+  $("#bBrand").value = b ? b.brand : ""; $("#bItem").value = b ? b.item : "";
+  $("#bStatus").value = b ? b.status : "Open"; $("#bBought").value = b ? b.bought : ""; $("#bArrived").value = b ? b.arrived : "";
+  fillFactorySel(b ? b.factory : "");
+  $("#bSent").checked = !!(b && b.sent); $("#bNotes").value = b ? b.notes : "";
+  ["#bBrand", "#bItem", "#bStatus", "#bBought", "#bArrived", "#bFactory", "#bSent", "#bNotes"].forEach(s => { $(s).disabled = ro; });
+  $("#bErr").textContent = "";
+  $("#bDel").style.display = b && S.can.delete ? "" : "none";
+  $("#bSave").style.display = ro ? "none" : ""; $("#bSave").disabled = false; $("#bSave").textContent = b ? "Save" : "Add benchmark";
+  $("#bCancel").textContent = ro ? "Close" : "Cancel";
+  renderBPic(); renderBStyle();
+  $("#benchDlg").showModal();
+  if (S.facState === "idle") loadFactories();
+  if (S.trackerState === "idle" || S.trackerState === "error") loadTracker();
+  if (!b) $("#bBrand").focus();
+}
+function fillFactorySel(cur){
+  $("#bFactory").innerHTML = factoryOptions(cur);
+  $("#bFacHint").textContent = S.facState === "error" ? "Couldn't load the Factories list — " + S.facErr : S.facState === "loading" ? "Loading factories…" : "";
+}
+function renderBPic(){
+  const box = $("#bPic"), ro = !S.can.edit, has = !!(BD.picUrl || BD.pic);
+  box.classList.toggle("has", has);
+  box.innerHTML = BD.picUrl ? '<img src="' + esc(BD.picUrl) + '" alt="">' : BD.pic ? phHtml(BM + BD.pic, "zoom", norm($("#bItem").value))
+    : ro ? "No picture" : "<span><b>Add the benchmark's picture</b><br>Click to choose a file, paste one (Ctrl+V) or drop it here</span>";
+  $("#bPicActs").innerHTML = ro || !has ? "" : '<button class="btn xs" id="bPicChoose">Replace</button><button class="btn xs" id="bPicRemove">Remove</button>';
+  observePhotos(box);
+}
+function dropBenchPic(){ if (BD.picUrl) URL.revokeObjectURL(BD.picUrl); BD.picUrl = ""; BD.newPic = null; }
+/* shrinking takes a moment: Save waits on BD.picP, and a picture that finishes
+   after it was replaced, removed or the dialog moved on is dropped */
+function takeBenchPic(file){
+  if (!/^image\//.test(file.type)){ toast("That isn't a picture."); return; }
+  const n = ++BD.picN;
+  $("#bPic").innerHTML = '<div class="inline-load"><div class="spin"></div>Reading the picture…</div>';
+  const run = async () => {
+    try {
+      const im = await loadImg(file), np = { full:await shrinkImg(im, 1600, .86), thumb:await shrinkImg(im, 320, .82) };
+      if (n !== BD.picN) return;
+      dropBenchPic(); BD.newPic = np; BD.picUrl = URL.createObjectURL(np.full);
+    } catch(e){ if (n === BD.picN) toast("Couldn't use that picture — " + (e.message || e), 4000); }
+    if (n === BD.picN) renderBPic();
+  };
+  const p = BD.picP = run().then(() => { if (BD.picP === p) BD.picP = null; });
+}
+function renderBStyle(){
+  const box = $("#bStyle"), ro = !S.can.edit, dis = ro ? " disabled" : "", s = BD.style;
+  if (s && !BD.manual){
+    const t = S.trackerById.get(String(s.trackerId)), v = t ? { style:t.style, desc:t.desc, brand:t.brand, sheet:t.sheet, img:t.img } : s;
+    box.innerHTML = '<div class="b-st">' + phHtml(v.img, "zoom", [v.style, v.desc].filter(Boolean).join(" — ")) +
+      '<div class="st-b"><div class="st-s">' + esc(v.style || "—") + '</div><div class="st-d" title="' + esc(v.desc) + '">' + esc(v.desc || "—") + "</div>" +
+      '<div class="st-m">' + (v.brand ? "<span>" + esc(v.brand) + "</span>" : "") + (v.sheet ? "<span>" + esc(v.sheet) + "</span>" : "") +
+      (!t && S.trackerState === "ready" ? '<span class="gone">No longer in the Quote Tracker</span>' : "") + "</div></div></div>" +
+      (ro ? "" : '<div><button class="btn xs" id="bStChange">Change style</button></div>');
+  } else if (BD.manual){
+    const v = s || {};
+    box.innerHTML = '<div class="row2"><label class="fld"><span>Style #</span><input id="bmStyle" autocomplete="off" value="' + esc(v.style || "") + '"' + dis + "></label>" +
+      '<label class="fld"><span>Brand</span><input id="bmBrand" autocomplete="off" value="' + esc(v.brand || "") + '"' + dis + "></label></div>" +
+      '<label class="fld"><span>Description</span><input id="bmDesc" autocomplete="off" value="' + esc(v.desc || "") + '"' + dis + "></label>" +
+      '<label class="fld"><span>Quote sheet name</span><input id="bmSheet" autocomplete="off" value="' + esc(v.sheet || "") + '"' + dis + "></label>" +
+      (ro ? "" : '<a href="#" class="hint" id="bStPick">Pick it from the Quote Tracker instead</a>');
+  } else if (ro) box.innerHTML = '<div class="hint">No style picked.</div>';
+  else {
+    box.innerHTML = '<input class="search" id="bQ" placeholder="Search the Quote Tracker — style, description, brand…" autocomplete="off" value="' + esc(BD.q) + '">' +
+      '<div class="b-res" id="bRes"></div><a href="#" class="hint" id="bStManual">Not in the Quote Tracker? Type it in</a>';
+    renderBRes();
+  }
+  observePhotos(box);
+}
+function renderBRes(){
+  const box = $("#bRes"); if (!box) return;
+  if (S.trackerState === "error"){ box.innerHTML = '<div class="pk-more" style="color:var(--bad)">Couldn\'t load the Quote Tracker — ' + esc(S.trackerErr) + "</div>"; return; }
+  if (S.trackerState !== "ready"){ box.innerHTML = '<div class="pk-more"><div class="inline-load"><div class="spin"></div>Loading the Quote Tracker…</div></div>'; return; }
+  const q0 = lc(BD.q).trim(), toks = q0.split(" ").filter(Boolean);
+  if (!toks.length){ box.innerHTML = ""; return; }
+  const rows = S.tracker.filter(r => toks.every(t => r.h.indexOf(t) >= 0))
+    .sort((a, b) => (lc(b.style) === q0) - (lc(a.style) === q0) || a.archived - b.archived).slice(0, 12);
+  box.innerHTML = rows.map(r => '<div class="b-r" data-tid="' + esc(r.id) + '">' + phHtml(r.img) + "<div><b>" + esc(r.style || "—") +
+    (r.archived ? ' <span class="tp">Archived</span>' : "") + '</b><span class="d">' + esc([r.desc, r.brand, r.sheet].filter(Boolean).join(" · ")) + "</span></div></div>").join("") ||
+    '<div class="pk-more">No styles match.</div>';
+  observePhotos(box);
+}
+async function doBenchSave(){
+  if (!S.can.edit) return;
+  const b = BD.id ? benchById(BD.id) : null, item = norm($("#bItem").value), brand = norm($("#bBrand").value);
+  if (BD.id && !b){ $("#bErr").textContent = "This benchmark was deleted by someone else."; return; }
+  if (!item){ $("#bErr").textContent = "Give the benchmark an item name."; $("#bItem").focus(); return; }
+  let st = BD.style;
+  if (BD.manual){
+    const v = { style:norm($("#bmStyle").value), desc:norm($("#bmDesc").value), brand:norm($("#bmBrand").value), sheet:norm($("#bmSheet").value) };
+    st = v.style || v.desc || v.brand || v.sheet ? Object.assign({ trackerId:"", img:keyOf(v.style) }, v) : null;
+  }
+  const t = st && st.trackerId ? S.trackerById.get(String(st.trackerId)) : null;      // save the tracker's current wording
+  if (t) st = { trackerId:t.id, style:t.style, desc:t.desc, brand:t.brand, sheet:t.sheet, img:t.img };
+  const same = S.bench.find(x => x !== b && x.brand && lc(x.brand) === lc(brand));
+  const d = { item:item, brand:same ? same.brand : brand, status:$("#bStatus").value === "Closed" ? "Closed" : "Open",
+    bought:$("#bBought").value, arrived:$("#bArrived").value, factory:$("#bFactory").value, sent:$("#bSent").checked, notes:$("#bNotes").value.trim(),
+    trackerId:st ? String(st.trackerId || "") : "", style:st ? st.style || "" : "", desc:st ? st.desc || "" : "", styleBrand:st ? st.brand || "" : "",
+    sheet:st ? st.sheet || "" : "", styleImg:st ? st.img || "" : "" };
+  d.orderedBy = d.bought ? (b && b.bought ? b.orderedBy : myName()) : "";
+  d.sentDate = d.sent ? (b && b.sent ? b.sentDate : todayIso()) : "";
+  const btn = $("#bSave"), seq = BD.seq; btn.disabled = true; $("#bErr").textContent = "";
+  try {
+    if (BD.picP){ btn.textContent = "Reading the picture…"; await BD.picP; }
+    if (seq === BD.seq && BD.newPic){
+      btn.textContent = "Uploading the picture…";
+      const name = await uploadBenchPic(BD.newPic);
+      if (seq === BD.seq){ BD.pic = name; BD.newPic = null; }
+    }
+    if (seq !== BD.seq) return;                               // cancelled while the picture was on its way
+    d.pic = BD.pic;
+    if (b){
+      const keys = Object.keys(d).filter(k => String(b[k] == null ? "" : b[k]) !== String(d[k]));
+      keys.forEach(k => { b[k] = d[k]; });
+      if (keys.length) bTouch.apply(null, [b].concat(keys));
+      $("#benchDlg").close(); render();
+      if (keys.length) toast("Saved " + b.item);
+    } else {
+      btn.textContent = "Adding…";
+      const nb = await createBench(d);
+      $("#benchDlg").close(); render(); toast("Added " + nb.item);
+    }
+  } catch(e){
+    console.error(e);
+    $("#bErr").textContent = "Couldn't save — " + (e.status === 403 ? "no permission to write to SharePoint." : (e.message || e));
+    btn.disabled = false; btn.textContent = b ? "Save" : "Add benchmark";
+  }
+}
+async function deleteBench(){
+  const b = benchById(BD.id); if (!b || !S.can.delete) return;
+  if (!await confirmAsk("Delete “" + b.item + "”?", "The benchmark sample is removed for everyone. Nothing changes in the Quote Tracker.", "Delete")) return;
+  try {
+    clearTimeout(b._t); b._gone = true;
+    await gf(bItemUrl(b.id), { method:"DELETE" });
+    S.bench = S.bench.filter(x => x !== b); S.pending.delete("b" + b.id);
+    $("#benchDlg").close(); render(); toast("Deleted " + b.item);
+  } catch(e){ b._gone = false; $("#bErr").textContent = "Couldn't delete — " + (e.message || e); }
 }
 
 /* ---------- project page ---------- */
@@ -1724,7 +2270,7 @@ function renderTeam(){
     (S.settingsErr ? '<div class="banner bad">Settings couldn\'t be read — changes here are locked. ' + esc(S.settingsErr) + "</div>" : "") +
     '<div class="card"><div class="card-hd"><h2>Team & permissions</h2><span class="hint">Changes save automatically</span></div><div class="tm">' +
     '<div class="hint">Everyone with access to the Production site can open the dashboard read-only. People on this list can be picked under <b>Waiting on</b> and get a Kanban column; tick what each one may do. ' +
-      "<b>Create</b> = start projects (includes edit). <b>Edit</b> = change art, pricing, PO status, waiting on, notes and add styles. <b>Admin</b> = everything, plus this page and Lists.</div>" +
+      "<b>Create</b> = start projects (includes edit). <b>Edit</b> = change art, pricing, PO status, waiting on, notes, add styles, and add or update benchmarks. <b>Delete</b> = delete projects and benchmarks. <b>Admin</b> = everything, plus this page and Lists.</div>" +
     (S.settings.people.some(p => p.email === myEmail()) ? "" : '<div class="banner info"><span>You\'re not on the list yet, so nothing can be waiting on you.</span><button class="btn xs" data-act="addme">Add me</button></div>') +
     '<div class="tm-search"><input id="tmQ" placeholder="Search the company directory to add someone… (or type an email)" autocomplete="off"><div class="tm-res" id="tmRes"></div></div>' +
     '<table class="tm-t"><thead><tr><th>Person</th><th>Email</th><th>Admin</th><th>Create</th><th>Edit</th><th>Delete</th><th>Waiting on them</th><th></th></tr></thead><tbody>' +
@@ -1913,15 +2459,50 @@ document.addEventListener("click", async e => {
       catch(err){ a.disabled = false; toast("Couldn't add them — " + (err.status === 403 ? "needs the Sites.Manage.All permission on the app registration." : (err.message || err)), 6000); }
       break;
     }
+    case "bnew": openBench(""); break;
+    case "bopen": openBench(a.dataset.id); break;
+    case "bstage": { const k = a.dataset.k; S.bStages.has(k) ? S.bStages.delete(k) : S.bStages.add(k); render(); break; }
+    case "bsort": { const k = a.dataset.k; S.bSort = S.bSort.k === k ? { k:k, dir:-S.bSort.dir } : { k:k, dir:k === "bought" || k === "arrived" ? -1 : 1 }; saveUi(); render(); break; }
+    case "bclear": S.bStages.clear(); S.bq = ""; $("#q").value = ""; render(); break;
+    case "bretry": S.bState = "idle"; render(); break;
+    case "bmklist": {
+      a.disabled = true; a.textContent = "Creating…";
+      try {
+        await createBenchList(); await resolveSite();
+        S.bState = "idle"; await loadBench();
+        if (S.bState === "missing") throw new Error("the list was created, but SharePoint isn't showing it yet. Reload the page in a moment.");
+        toast("Benchmarks list created — you're set");
+      } catch(err){
+        const msg = "Couldn't create it — " + (err.status === 403 ? "the app registration needs the delegated Sites.Manage.All permission, and you need to be able to manage lists on the site." : (err.message || err));
+        const box = $("#bSetupErr"); if (box) box.textContent = msg; else toast(msg, 6000);
+        a.disabled = false; a.textContent = "Try again";
+      }
+      break;
+    }
+    case "bmkcols": {
+      a.disabled = true;
+      try { await addMissingBenchColumns(); await loadBench(); toast("Columns added"); }
+      catch(err){ a.disabled = false; toast("Couldn't add them — " + (err.status === 403 ? "needs the Sites.Manage.All permission on the app registration." : (err.message || err)), 6000); }
+      break;
+    }
   }
 });
 document.addEventListener("change", e => {
   const a = e.target.closest("[data-act]"); if (!a) return;
   if (a.dataset.act === "kbhide"){ S.kbHide = a.checked; saveUi(); render(); }
+  /* a date typed by hand reports every keystroke of the year: skip the half-typed
+     ones, and redraw a moment later so the caret isn't thrown back mid-date */
+  const typing = a.type === "date" && a.value && a.value < "2000";
+  const redraw = v => { if (a.type !== "date") return renderKeepFocus(); clearTimeout(S.dateT); S.dateT = setTimeout(() => { if (S.view === v) renderKeepFocus(); }, 600); };
   if (a.dataset.act === "tset"){
-    const p = byId(a.dataset.id), k = a.dataset.k; if (!p || !S.can.edit) return;
+    const p = byId(a.dataset.id), k = a.dataset.k; if (!p || !S.can.edit || typing) return;
     setField(p, k, k === "writeUp" ? a.checked : k === "category" ? canonCase(a.value, "category") : norm(a.value));
-    renderKeepFocus();
+    redraw("table");
+  }
+  if (a.dataset.act === "bset"){
+    const b = benchById(a.dataset.id), k = a.dataset.k; if (!b || !S.can.edit || typing) return;
+    bSet(b, k, k === "sent" ? a.checked : norm(a.value));
+    redraw("bench");
   }
   if (a.dataset.act === "perm"){
     const pp = S.settings.people.find(x => x.email === a.dataset.e); if (!pp) return;
@@ -1931,11 +2512,14 @@ document.addEventListener("change", e => {
 });
 
 /* ============================== UI PREFS & LINKS ==================== */
-function saveUi(){ ls("sp-ui", JSON.stringify({ view:S.view === "kanban" || S.view === "table" ? S.view : "dash", group:S.group, arch:S.arch, folds:S.folds, kbHide:S.kbHide, tSort:S.tSort })); }
+function saveUi(){ ls("sp-ui", JSON.stringify({ view:S.view === "kanban" || S.view === "table" || S.view === "bench" ? S.view : "dash", group:S.group, arch:S.arch,
+  folds:S.folds, kbHide:S.kbHide, tSort:S.tSort, bArch:S.bArch, bSort:S.bSort })); }
 function restoreUi(){
   const u = parseJ(ls("sp-ui"), null); if (!u) return;
-  if (u.view === "kanban" || u.view === "dash" || u.view === "table") S.view = S.listView = u.view;
+  if (u.view === "kanban" || u.view === "dash" || u.view === "table" || u.view === "bench") S.view = S.listView = u.view;
   if (u.tSort && TCOLS.some(c => c.k && c.k === u.tSort.k)) S.tSort = { k:u.tSort.k, dir:u.tSort.dir < 0 ? -1 : 1 };
+  if (u.bSort && BCOLS.some(c => c.k && c.k === u.bSort.k)) S.bSort = { k:u.bSort.k, dir:u.bSort.dir < 0 ? -1 : 1 };
+  if (["Open","Closed","All"].indexOf(u.bArch) >= 0) S.bArch = u.bArch;
   if (u.group === "buyer" || u.group === "company") S.group = u.group;
   if (["Active","Archived","All"].indexOf(u.arch) >= 0) S.arch = u.arch;
   if (u.folds && typeof u.folds === "object") S.folds = u.folds;
@@ -1977,7 +2561,10 @@ async function maybeRefresh(force){
   if (!S.ready || !projList()) return;
   if (!force && Date.now() - S.loadedAt < 60000) return;
   if (S.saving || S.pending.size || document.querySelector("dialog[open]") || editingNow()) return;
-  try { await loadProjects(); if (S.view !== "team" && S.view !== "lists" && S.view !== "setup") render(); if (force) toast("Up to date"); }
+  try {
+    await loadProjects(); if (S.bState === "ready") await loadBench();
+    if (S.view !== "team" && S.view !== "lists" && S.view !== "setup") render(); if (force) toast("Up to date");
+  }
   catch(e){ if (force) toast("Couldn't reload — " + (e.message || e), 4000); }
 }
 
@@ -2045,7 +2632,38 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#aSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.arch = b.dataset.a; saveUi(); render(); });
   $("#gSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.group = b.dataset.g; saveUi(); render(); });
   let qt = null;
-  $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(() => { S.q = $("#q").value; render(); }, 120); });
+  $("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(() => { S[S.view === "bench" ? "bq" : "q"] = $("#q").value; render(); }, 120); });
+  $("#bSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.bArch = b.dataset.b; S.bStages.clear(); saveUi(); render(); });
+  $("#benchNewBtn").onclick = () => openBench("");
+  const bd = $("#benchDlg"), bp = $("#bPic"); let bqt = null;
+  $("#bCancel").onclick = () => bd.close();
+  $("#bSave").onclick = doBenchSave;
+  $("#bDel").onclick = deleteBench;
+  $("#bFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) takeBenchPic(f); });
+  bd.addEventListener("click", e => {
+    const t = e.target, row = t.closest(".b-r");
+    if (t.id === "bStChange" || t.id === "bStPick"){ e.preventDefault(); BD.style = null; BD.manual = false; BD.q = ""; renderBStyle(); $("#bQ").focus(); }
+    else if (t.id === "bStManual"){ e.preventDefault(); BD.manual = true; BD.style = { trackerId:"", style:norm(BD.q), desc:"", brand:"", sheet:"", img:"" }; renderBStyle(); $("#bmStyle").focus(); }
+    else if (t.id === "bPicChoose") $("#bFile").click();
+    else if (t.id === "bPicRemove"){ BD.picN++; dropBenchPic(); BD.pic = ""; renderBPic(); }
+    else if (row){ const r = S.trackerById.get(row.dataset.tid); if (r){ BD.style = { trackerId:r.id, style:r.style, desc:r.desc, brand:r.brand, sheet:r.sheet, img:r.img }; BD.manual = false; renderBStyle(); } }
+    else if (t.closest("#bPic") && !BD.pic && !BD.picUrl && S.can.edit) $("#bFile").click();
+  });
+  bd.addEventListener("input", e => { if (e.target.id === "bQ"){ clearTimeout(bqt); bqt = setTimeout(() => { if ($("#bQ")){ BD.q = $("#bQ").value; renderBRes(); } }, 150); } });
+  bd.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.id !== "bQ" && e.target.type !== "checkbox"){ e.preventDefault(); doBenchSave(); } });
+  bd.addEventListener("paste", e => {
+    const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type));
+    if (f && S.can.edit){ e.preventDefault(); takeBenchPic(f); }
+  });
+  bd.addEventListener("close", () => { BD.seq++; BD.picN++; BD.picP = null; dropBenchPic(); });
+  bp.addEventListener("dragover", e => { if (S.can.edit){ e.preventDefault(); bp.classList.add("over"); } });
+  bp.addEventListener("dragleave", () => bp.classList.remove("over"));
+  bp.addEventListener("drop", e => {
+    e.preventDefault(); bp.classList.remove("over");
+    const f = e.dataTransfer && e.dataTransfer.files[0];
+    if (!S.can.edit) return;
+    if (f) takeBenchPic(f); else toast("Drop a picture file, or copy the picture and paste it here.", 4000);
+  });
   $("#reloadBtn").onclick = () => maybeRefresh(true);
   $("#teamBtn").onclick = () => { S.view = "team"; render(); };
   $("#listsBtn").onclick = () => { S.view = "lists"; render(); };
