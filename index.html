@@ -55,6 +55,8 @@ a{color:var(--accentink)}
 .btn.sm{padding:6px 10px;font-size:11.5px}
 .btn.xs{padding:3px 9px;font-size:11px;border-radius:9px}
 .btn.del{color:var(--bad)}
+a.btn{text-decoration:none}
+body.benchpage #vSeg,body.benchpage #teamBtn,body.benchpage #listsBtn{display:none!important}
 .icon{border:none;background:none;padding:3px 6px;border-radius:7px;color:var(--muted);font-size:12px;line-height:1}
 .icon:hover:not(:disabled){background:rgba(255,255,255,.9);color:var(--bad)}
 .icon.mv:hover:not(:disabled){color:var(--accentink)}
@@ -243,9 +245,13 @@ label.fld>span.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-w
 .btbl .sub,.btbl .stg{font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap}
 .btbl .stg{font-weight:700}
 .btbl th{white-space:normal;line-height:1.3;vertical-align:bottom}
+.btbl .pn{min-width:120px}
+.btbl .by{white-space:normal}
 .btbl .sty{min-width:0;white-space:nowrap}
+.btbl .dt{width:128px}
+.btbl .nt{max-width:200px}
 .btbl select.bst{min-width:92px}
-.btbl select.fac{width:auto;min-width:130px;max-width:200px}
+.btbl select.fac{width:auto;min-width:120px;max-width:160px}
 dialog.bench{max-width:920px}
 .b-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
 .b-sec{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -385,8 +391,8 @@ body.ro [data-need=edit],body.nocreate [data-need=create],body.nodel [data-need=
   <div class="card">
     <div class="logo">METRO1</div>
     <div>
-      <div style="font-size:19px;font-weight:700">Sales Projects</div>
-      <div class="hint" style="margin-top:4px">Projects by company and buyer, linked to the Quote Tracker</div>
+      <div style="font-size:19px;font-weight:700" id="gTitle">Sales Projects</div>
+      <div class="hint" style="margin-top:4px" id="gHint">Projects by company and buyer, linked to the Quote Tracker</div>
     </div>
     <div id="gateMsg" class="inline-load"><div class="spin"></div>Checking your session…</div>
     <button class="btn primary" id="signIn" style="display:none">Sign in with Microsoft</button>
@@ -405,7 +411,8 @@ body.ro [data-need=edit],body.nocreate [data-need=create],body.nodel [data-need=
     <div class="outer">
       <div class="phead" id="head">
         <h1 id="hTitle">Sales Projects</h1>
-        <div class="seg" id="vSeg"><button data-v="dash" class="on">Dashboard</button><button data-v="kanban">Kanban</button><button data-v="table">Table</button><button data-v="bench">Benchmarks</button></div>
+        <div class="seg" id="vSeg"><button data-v="dash" class="on">Dashboard</button><button data-v="kanban">Kanban</button><button data-v="table">Table</button></div>
+        <a class="btn sm" id="pageLink" href="benchmarks/">Benchmarks ↗</a>
         <div class="spacer"></div>
         <input class="search" id="q" placeholder="Search projects, styles, people…" autocomplete="off">
         <div class="seg" id="aSeg"><button data-a="Active" class="on">Active</button><button data-a="Archived">Archived</button><button data-a="All">All</button></div>
@@ -566,6 +573,9 @@ const CFG = {
   directoryUrl : "https://saulb96.github.io/quote-directory/"
 };
 const APP_VERSION = "v1";
+/* Benchmark Samples has its own address: benchmarks/index.html loads this file,
+   and under that address the app shows only the benchmarks. */
+const BENCH_PAGE = /\/benchmarks\/(index\.html)?$/i.test(location.pathname);
 const MANAGE_SCOPES = ["Sites.Manage.All"];       // only asked for by the one-time list setup
 const G = "https://graph.microsoft.com/v1.0";
 const SAVE_MS = 900, HIST_MAX = 150, PICK_MAX = 250;
@@ -669,7 +679,7 @@ const S = {
   bench:[], bState:"idle", bErr:"", bP:null, bcols:{}, bMissing:[], bq:"", bArch:"Open", bStages:new Set(), bSort:{ k:"status", dir:1 },
   factories:[], facState:"idle", facErr:"",
   can:{ admin:false, create:false, edit:false, delete:false },
-  view:"dash", listView:"dash", curId:null, q:"", arch:"Active", group:"company",
+  view:BENCH_PAGE ? "bench" : "dash", listView:BENCH_PAGE ? "bench" : "dash", curId:null, q:"", arch:"Active", group:"company",
   fTrack:{ art:new Set(), pricing:new Set(), po:new Set() }, fWho:new Set(), folds:{}, kbHide:false, tSort:{ k:"company", dir:1 },
   saving:0, pending:new Set(), saveErr:"", everSaved:false, dragId:null
 };
@@ -755,7 +765,9 @@ function flowField(){
 }
 
 /* ============================== MSAL ================================ */
-const redirectUri = window.location.origin + window.location.pathname;
+/* sign-in always comes back through the Sales Projects address, the one registered
+   in Entra; MSAL then returns to the page that asked */
+const redirectUri = window.location.origin + (BENCH_PAGE ? window.location.pathname.replace(/benchmarks\/(index\.html)?$/i, "") : window.location.pathname);
 const framed = (function(){ try { return window.self !== window.top; } catch(e){ return true; } })();
 let msalApp = null;
 async function getToken(scopes, force, popup){
@@ -1477,7 +1489,7 @@ function applyFilters(set, skip){
 }
 const filtersOn = () => TRACKS.some(t => S.fTrack[t.k].size) || S.fWho.size || S.q;
 const projSort = (a, b) => daysSince(b.waitingSince) - daysSince(a.waitingSince) || a.name.localeCompare(b.name);
-const listName = () => ({ kanban:"Kanban", table:"Table", bench:"Benchmarks" })[S.listView] || "Dashboard";
+const listName = () => ({ kanban:"Kanban", table:"Table" })[S.listView] || "Dashboard";
 
 /* ============================== RENDER ============================== */
 function render(){
@@ -1773,7 +1785,7 @@ function benchBannersHtml(){
 }
 function benchSetupHtml(){
   if (!S.can.admin) return '<div class="card"><div class="empty"><b>Benchmarks isn\'t set up yet</b><span>The ' + esc(CFG.listBench) +
-    " list doesn't exist on " + esc(CFG.sitePath) + " yet. Ask Saul or Judah to open this tab once to set it up.</span></div></div>";
+    " list doesn't exist on " + esc(CFG.sitePath) + " yet. Ask Saul or Judah to open this page once to set it up.</span></div></div>";
   return '<div class="card"><div class="card-hd"><h2>One-time setup</h2></div><div class="tm">' +
     "<div>The <b>" + esc(CFG.listBench) + "</b> list isn't on " + esc(CFG.sitePath) + " yet. Create it here with the right columns — nothing else on the site changes.</div>" +
     '<div class="hint">Columns: Title (item name), ' + esc(BCANON.join(", ")) + ". Benchmark pictures are saved in Documents / " + esc(CFG.benchImgPath) + ". Microsoft may ask you once to allow managing lists.</div>" +
@@ -2512,11 +2524,12 @@ document.addEventListener("change", e => {
 });
 
 /* ============================== UI PREFS & LINKS ==================== */
-function saveUi(){ ls("sp-ui", JSON.stringify({ view:S.view === "kanban" || S.view === "table" || S.view === "bench" ? S.view : "dash", group:S.group, arch:S.arch,
+const UI_KEY = BENCH_PAGE ? "sp-ui-bench" : "sp-ui";          // each page remembers its own view
+function saveUi(){ ls(UI_KEY, JSON.stringify({ view:S.view === "kanban" || S.view === "table" ? S.view : "dash", group:S.group, arch:S.arch,
   folds:S.folds, kbHide:S.kbHide, tSort:S.tSort, bArch:S.bArch, bSort:S.bSort })); }
 function restoreUi(){
-  const u = parseJ(ls("sp-ui"), null); if (!u) return;
-  if (u.view === "kanban" || u.view === "dash" || u.view === "table" || u.view === "bench") S.view = S.listView = u.view;
+  const u = parseJ(ls(UI_KEY), null); if (!u) return;
+  if (!BENCH_PAGE && (u.view === "kanban" || u.view === "dash" || u.view === "table")) S.view = S.listView = u.view;
   if (u.tSort && TCOLS.some(c => c.k && c.k === u.tSort.k)) S.tSort = { k:u.tSort.k, dir:u.tSort.dir < 0 ? -1 : 1 };
   if (u.bSort && BCOLS.some(c => c.k && c.k === u.bSort.k)) S.bSort = { k:u.bSort.k, dir:u.bSort.dir < 0 ? -1 : 1 };
   if (["Open","Closed","All"].indexOf(u.bArch) >= 0) S.bArch = u.bArch;
@@ -2558,11 +2571,17 @@ async function handleLink(o){
 
 /* ============================== REFRESH ============================= */
 async function maybeRefresh(force){
-  if (!S.ready || !projList()) return;
+  if (!S.ready || !(BENCH_PAGE || projList())) return;
   if (!force && Date.now() - S.loadedAt < 60000) return;
   if (S.saving || S.pending.size || document.querySelector("dialog[open]") || editingNow()) return;
   try {
-    await loadProjects(); if (S.bState === "ready") await loadBench();
+    if (!BENCH_PAGE) await loadProjects();
+    else {
+      S.loadedAt = Date.now();
+      if (force && S.bState === "error"){ S.bState = "idle"; S.bErr = ""; render(); return; }
+      if (S.bState === "ready") await loadBench();
+      if (S.bErr) throw new Error(S.bErr);
+    }
     if (S.view !== "team" && S.view !== "lists" && S.view !== "setup") render(); if (force) toast("Up to date");
   }
   catch(e){ if (force) toast("Couldn't reload — " + (e.message || e), 4000); }
@@ -2604,7 +2623,8 @@ async function boot(){
     gateMsg('<div class="spin"></div>Loading your team and statuses…');
     await loadSettings(); computeCan();
     restoreUi();
-    if (projList()){
+    if (BENCH_PAGE) S.view = "bench";                      // its list loads once the page is up
+    else if (projList()){
       gateMsg('<div class="spin"></div>Loading projects…');
       await resolveColumns();
       await loadProjects();
@@ -2612,7 +2632,8 @@ async function boot(){
     $("#gate").style.display = "none"; $("#app").style.display = "";
     S.ready = true;
     render();
-    if (projList()){
+    if (BENCH_PAGE) takeLink();
+    else if (projList()){
       loadTracker();
       const link = takeLink(); if (link) handleLink(link);
     }
@@ -2624,7 +2645,14 @@ async function boot(){
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  $("#hTitle").title = "Sales Projects " + APP_VERSION;
+  if (BENCH_PAGE){
+    document.body.classList.add("benchpage");
+    document.title = "M1S · Benchmark Samples";
+    $(".brand").textContent = "M1S Benchmark Samples"; $("#hTitle").textContent = $("#gTitle").textContent = "Benchmark Samples";
+    $("#gHint").textContent = "Samples to order and send to factories, linked to the Quote Tracker";
+    $("#pageLink").href = "../"; $("#pageLink").textContent = "Sales Projects ↗";
+  }
+  $("#hTitle").title = $("#hTitle").textContent + " " + APP_VERSION;
   console.info("Sales Projects " + APP_VERSION);
   $("#signOut").onclick = () => msalApp && msalApp.logoutRedirect({ postLogoutRedirectUri:redirectUri });
   $("#saveState").onclick = () => { if (S.saveErr){ S.saveErr = ""; setSave(); flushAll(); } };
@@ -2700,7 +2728,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#lbClose").onclick = () => $("#lbDlg").close();
   $("#lbDlg").addEventListener("click", e => { if (e.target.id === "lbDlg") $("#lbDlg").close(); });
   window.addEventListener("popstate", () => {
-    if (!S.ready) return;
+    if (!S.ready || BENCH_PAGE) return;
     const id = new URLSearchParams(location.search).get("project");
     if (id && byId(id)) openProject(id, true);
     else if (S.view === "project"){ S.view = S.listView || "dash"; S.curId = null; render(); }
