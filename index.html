@@ -257,6 +257,17 @@ label.fld>span.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-w
 .btbl .nt{max-width:200px}
 .btbl select.bst{min-width:92px}
 .btbl select.fac{width:auto;min-width:120px;max-width:160px}
+/* a narrow window, or Dev PLM's frame with its menu open: tighter cells, so the table fits without scrolling sideways */
+@media (max-width:1250px){
+  body.benchpage .main{padding-left:10px;padding-right:10px}
+  .btbl th,.btbl td{padding-left:5px;padding-right:5px}
+  .btbl .dt{width:116px}
+  .btbl select.fac{min-width:96px;max-width:112px}
+  .btbl .nt{max-width:118px}
+  .btbl .pn{min-width:100px}
+  .btbl .sty{min-width:0}
+  .btbl td.by:last-child{min-width:92px}
+}
 dialog.bench{max-width:920px}
 .b-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
 .b-sec{display:flex;flex-direction:column;gap:10px;min-width:0}
