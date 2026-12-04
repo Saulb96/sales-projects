@@ -57,6 +57,10 @@ a{color:var(--accentink)}
 .btn.del{color:var(--bad)}
 a.btn{text-decoration:none}
 body.benchpage #vSeg,body.benchpage #teamBtn,body.benchpage #listsBtn{display:none!important}
+/* shown inside another site's page (Dev PLM frames Benchmark Samples): that page carries the name and has its own
+   sign-out, and a sign-out by redirect can't run inside a frame */
+body.framed .topbar .brand,body.framed #signOut,body.framed.benchpage #hTitle{display:none}
+body.framed .topbar{padding:6px 14px}
 .icon{border:none;background:none;padding:3px 6px;border-radius:7px;color:var(--muted);font-size:12px;line-height:1}
 .icon:hover:not(:disabled){background:rgba(255,255,255,.9);color:var(--bad)}
 .icon.mv:hover:not(:disabled){color:var(--accentink)}
@@ -790,6 +794,12 @@ function flowField(){
    in Entra; MSAL then returns to the page that asked */
 const redirectUri = window.location.origin + (BENCH_PAGE ? window.location.pathname.replace(/benchmarks\/(index\.html)?$/i, "") : window.location.pathname);
 const framed = (function(){ try { return window.self !== window.top; } catch(e){ return true; } })();
+/* this page also opens inside MSAL's own windows: the sign-in pop-up, and the hidden frame that renews a session.
+   MSAL reads Microsoft's answer from those copies, so they must not start the app or touch the address */
+const msalWindow = (function(){
+  try { if (window.opener && window.opener !== window && String(window.name).indexOf("msal.") === 0) return true; } catch(e){}
+  try { return /[#&](code|error)=/.test(location.hash) && window.parent !== window && window.parent.location.origin === location.origin; } catch(e){ return false; }
+})();
 let msalApp = null;
 async function getToken(scopes, force, popup){
   try { return (await msalApp.acquireTokenSilent({ scopes:scopes, account:S.acct, forceRefresh:!!force })).accessToken; }
@@ -2770,6 +2780,7 @@ async function maybeRefresh(force){
 /* ============================== INIT ================================ */
 function gateMsg(html){ $("#gateMsg").innerHTML = html; }
 async function start(){
+  if (msalWindow){ gateMsg("Finishing sign-in…"); return; }
   flowField();
   stashLink();
   if (/^PASTE_/.test(CFG.clientId)){
@@ -2831,6 +2842,10 @@ document.addEventListener("DOMContentLoaded", () => {
     $(".brand").textContent = "M1S Benchmark Samples"; $("#hTitle").textContent = $("#gTitle").textContent = "Benchmark Samples";
     $("#gHint").textContent = "Samples to order and send to factories, linked to the Quote Tracker";
     $("#pageLink").href = "../"; $("#pageLink").textContent = "Sales Projects ↗";
+  }
+  if (framed){
+    document.body.classList.add("framed");
+    $("#pageLink").target = "_blank"; $("#pageLink").rel = "noopener";
   }
   $("#hTitle").title = $("#hTitle").textContent + " " + APP_VERSION;
   console.info("Sales Projects " + APP_VERSION);
